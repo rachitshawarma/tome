@@ -71,12 +71,24 @@ function useShrinkToFit(ref: React.RefObject<HTMLElement | null>, size: number, 
     if (!el) return;
     let s = size;
     el.style.fontSize = `${s}px`;
-    for (let i = 0; i < 4; i++) {
-      // Allow glyph ink to spill 3px sideways (matches overflow-clip-margin in CSS).
-      const ratio = Math.min(el.clientHeight / el.scrollHeight, (el.clientWidth + 3) / el.scrollWidth);
-      if (!(ratio < 0.995) || s <= 6) break;
+    el.style.whiteSpace = "";
+    el.style.textOverflow = "";
+    for (let i = 0; i < 8; i++) {
+      // Measured against the spine itself, with a little room for glyph ink, so no letter
+      // reaches the edge where the spine cuts it off.
+      const room = Math.min(el.clientWidth + 1, (el.parentElement?.clientWidth ?? Infinity) - 4);
+      const ratio = Math.min(el.clientHeight / el.scrollHeight, room / Math.max(el.scrollWidth, el.offsetWidth));
+      if (!(ratio < 0.995)) return;
+      if (s <= 6) break;
       s = Math.max(6, s * ratio * 0.97);
       el.style.fontSize = `${s}px`;
+    }
+    // Still too much at the smallest legible size: one line, ending in an ellipsis, rather than
+    // letters cut off at the spine's edge.
+    const room = Math.min(el.clientWidth + 1, (el.parentElement?.clientWidth ?? Infinity) - 4);
+    if (el.scrollHeight > el.clientHeight + 1 || Math.max(el.scrollWidth, el.offsetWidth) > room) {
+      el.style.whiteSpace = "nowrap";
+      el.style.textOverflow = "ellipsis";
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size, fonts, ...deps]);

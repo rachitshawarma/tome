@@ -80,10 +80,20 @@ twice. If Open Library or iTunes can't be reached, the page says so and offers "
 
 ## The bookcase
 
-Books stand in walnut bookcases (the To-read books in a paler oak one). Shelves fill left to
-right and a new shelf begins when one is full; a case holds five shelves, and a larger
-library continues in another case below. Everything re-flows when the window is resized.
-The wood grain is drawn by the browser, so no images are downloaded for it.
+Books stand in walnut bookcases (the To-read books in a paler oak one), and every shelf
+looks full:
+
+- **A case fits its books.** A few books get a small case just wide enough for them; as the
+  library grows the case widens, up to the width of the page.
+- **Shelves are filled evenly.** Once more than one shelf is needed, books are shared out so
+  the shelves hold about the same, rather than one full shelf and a nearly empty one.
+- **Spines close the last gaps.** Any space left on a shelf is taken up by making the
+  generated spines up to 18% thicker. A spine from your own photo keeps its real width.
+- **Levels and cases.** A case holds up to five shelves; a larger library continues in more
+  cases below, sharing the shelves evenly between them.
+
+Everything re-flows when the window is resized. The wood grain is drawn by the browser, so
+no images are downloaded for it.
 
 ## Changing a book
 
@@ -112,12 +122,37 @@ Clearing site data in the browser deletes your library, so keep a backup.
 - Visit `/?stress=100` on an empty library to fill the shelves with about 120 sample books.
 - "Remove the sample books" at the foot of the page clears them.
 
+### What was checked
+
+The app was tested in Chrome at laptop (1366px), tablet (820px) and phone (390px) widths,
+with mouse, keyboard and touch:
+
+- **120 books:** on the shelves in about half a second; scrolling and hovering stay smooth;
+  a book opens in a little over a second.
+- **Full shelves:** with 3, 30 and 120 books, every shelf is filled edge to edge.
+- **Missing details:** a book with no author, year, pages or cover gets a medium-thick
+  spine and a cloth cover, and a very long title stays inside its spine and title page.
+- **Services down:** if search fails, Tome says so and offers to set the book down by hand;
+  if the cover can't be fetched, the book is still placed, in cloth. Kindred books and
+  music say calmly when they can't be found.
+- **Keyboard only:** Tab reaches the shelf, arrow keys and Home/End move along it, Enter
+  opens a book, Tab reaches the pages to write on, Escape closes it and returns to the spine.
+- **No keys at all:** search, covers, kindred books and music all work with Open Library and
+  iTunes alone.
+
 ## Structure
 
 - `app/api/` — server routes: `search` (Open Library, plus Google Books with a key), `editions`
-  (the printings of a work) and `cover` (fetches a cover from those hosts only, so the browser
-  can keep a copy).
+  (the printings of a work), `cover` (fetches a cover from those hosts only, so the browser
+  can keep a copy), `kindred` (similar books) and `track` (confirms a piece of music).
 - `lib/server/catalog.ts` — the catalogue lookups behind those routes.
+- `lib/server/kindred.ts` — kindred books from Open Library subjects and the same author.
+- `lib/server/itunes.ts` — the iTunes Search queue (one call every ~3 seconds) and its cache.
+- `lib/music/` — the local list of music by mood and era (`tracks.ts`), choosing pieces for a
+  book (`pick.ts`) and matching iTunes answers to them (`match.ts`).
+- `lib/extras.ts` — the last spread's kindred books and playlist: kept per book, refreshable.
+- `components/book/LastPages.tsx` — the kindred books and music pages.
+- `components/book/BookDetails.tsx` — "Details & spine": spine style, photos and details.
 - `lib/images.ts` — cover colour, and the four-corner perspective correction for photos.
 - `lib/backup.ts` — export and import.
 - `components/add/` — the "Add a book" dialog and the photo straightener.
@@ -126,7 +161,9 @@ Clearing site data in the browser deletes your library, so keep a backup.
 - `lib/storage/` — the storage interface (`index.ts`) and its IndexedDB implementation (`dexie.ts`).
   A cloud database can implement the same interface.
 - `lib/spine/style.ts` — picks a default spine font, case and colours from a book's subjects and year.
-- `lib/dims.ts` — spine sizes and the shelf packing that adds shelves as they fill.
+- `lib/dims.ts` — spine sizes and the shelf packing: how many shelves, evenly filled, how
+  wide the case, and how much each spine thickens to close the gaps.
+- `components/Shelf.tsx` — the bookcases: measures the room and lays out cases and shelves.
 - `components/` — the library page, shelves, spines and dialogs.
 - `components/book/` — the open book: `BookStage` (the flight from the shelf and back),
   `BookBox` (the closed book as a 3D box), `FlipBook` (page turning) and `Pages`.
@@ -146,3 +183,4 @@ development, and page-flip's animation loop never stops on its own; the wrapper 
 4. ✅ Pages, prompts and autosave
 5. ✅ Spine style control, changing a book, wooden bookcases (spine backgrounds from covers were skipped)
 6. ✅ Kindred books and a playlist for each book
+7. ✅ Bookcases fitted to their books, and a final check against "done means"

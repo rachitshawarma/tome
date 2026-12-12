@@ -82,6 +82,8 @@ export function AddBookDialog({ open, onClose }: Props) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [cover, setCover] = useState<Picture | null>(null);
   const [coverState, setCoverState] = useState<"none" | "loading" | "ready" | "missing">("none");
+  /** The cover on its way, so placing the book can wait for it rather than leave it behind. */
+  const coverOnItsWay = useRef<Promise<Picture | null> | null>(null);
   const coverAbort = useRef<AbortController | null>(null);
   const [photos, setPhotos] = useState<Record<PhotoKind, Photo | null>>({ cover: null, spine: null });
   const [cropping, setCropping] = useState<{ kind: PhotoKind; file: Blob } | null>(null);
@@ -182,13 +184,19 @@ export function AddBookDialog({ open, onClose }: Props) {
     const ctl = new AbortController();
     coverAbort.current = ctl;
     setCoverState("loading");
-    downloadCover(urls, ctl.signal)
+    const arriving = downloadCover(urls, ctl.signal)
       .then((p) => {
-        if (ctl.signal.aborted) return release(p);
-        setCover(track(p));
+        if (ctl.signal.aborted) {
+          release(p);
+          return null;
+        }
+        const kept = track(p);
+        setCover(kept);
         setCoverState(p ? "ready" : "missing");
+        return kept;
       })
-      .catch(() => {});
+      .catch(() => null);
+    coverOnItsWay.current = arriving;
   }
 
   /** `ed` may be undefined for "without a cover". */
@@ -268,6 +276,8 @@ export function AddBookDialog({ open, onClose }: Props) {
     [draft, cover],
   );
 
+  const coverNow = cover;
+
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!draft.title.trim() || saving) return;
@@ -275,6 +285,8 @@ export function AddBookDialog({ open, onClose }: Props) {
     setSaveError("");
     try {
       const s = await getStorage();
+      // A cover still downloading is waited for, so the book isn't placed without it.
+      const cover = coverState === "loading" && coverOnItsWay.current ? await coverOnItsWay.current : coverNow;
       const coverPhoto = photos.cover;
       const spinePhoto = photos.spine;
       const coverColor = coverPhoto ? (await describeImage(coverPhoto.blob)).color : cover?.color;
