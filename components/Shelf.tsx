@@ -10,10 +10,12 @@ interface Props {
   books: Book[];
   label?: string;
   quiet?: boolean;
+  /** The book currently out of the shelf; its spine leaves a gap. */
+  openId?: string;
   onOpen?: (book: Book) => void;
 }
 
-export function Shelf({ books, label, quiet, onOpen }: Props) {
+export function Shelf({ books, label, quiet, openId, onOpen }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
@@ -45,7 +47,7 @@ export function Shelf({ books, label, quiet, onOpen }: Props) {
             <div className={styles.row} role="list">
               {row.map(({ book, width, height }) => (
                 <div role="listitem" key={book.id} className={styles.slot}>
-                  <Spine book={book} width={width} height={height} onOpen={onOpen} />
+                  <Spine book={book} width={width} height={height} hidden={book.id === openId} onOpen={onOpen} />
                 </div>
               ))}
             </div>

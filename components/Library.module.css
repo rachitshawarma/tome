@@ -7,6 +7,16 @@
   padding: 0 clamp(20px, 5vw, 72px);
 }
 
+/* While a book is out, the library recedes. */
+.page {
+  transition: opacity 700ms ease, filter 700ms ease;
+}
+
+.dimmed {
+  opacity: 0.1;
+  filter: blur(1.5px);
+}
+
 .masthead {
   display: flex;
   align-items: baseline;

@@ -19,6 +19,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Locking scroll while a book is open must not shift the shelves sideways. */
+  scrollbar-gutter: stable;
 }
 
 body {

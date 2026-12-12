@@ -7,7 +7,9 @@ import { makeSampleBooks } from "@/lib/sample-books";
 import { useBooks } from "./useBooks";
 import { Shelf } from "./Shelf";
 import { AddBookDialog } from "./AddBookDialog";
+import type { Rect } from "@/lib/book-geometry";
 import styles from "./Library.module.css";
+import BookStage from "./book/BookStage";
 
 /** Arrow keys move between spines, so a long library isn't a hundred Tab presses. */
 function moveSpineFocus(e: KeyboardEvent<HTMLElement>) {
@@ -54,14 +56,36 @@ export default function Library() {
     }
   }, [books, addSamples]);
 
-  const openBook = useCallback((_book: Book) => {
-    // Phase 2: the book comes off the shelf in 3D.
+  const [open, setOpen] = useState<{ book: Book; origin: Rect } | null>(null);
+  const [dimmed, setDimmed] = useState(false);
+
+  const openBook = useCallback((book: Book) => {
+    const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(book.id)}"]`);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setOpen({ book, origin: { left: r.left, top: r.top, width: r.width, height: r.height } });
+    setDimmed(true);
   }, []);
+
+  const onClosing = useCallback(() => setDimmed(false), []);
+  // Focus goes back to the spine, but only once React has lifted `inert` from the library.
+  const refocusId = useRef<string | null>(null);
+  const onClosed = useCallback(() => {
+    refocusId.current = open?.book.id ?? null;
+    setOpen(null);
+    setDimmed(false);
+  }, [open]);
+  useEffect(() => {
+    if (open || !refocusId.current) return;
+    document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(refocusId.current)}"]`)?.focus({ preventScroll: true });
+    refocusId.current = null;
+  }, [open]);
 
   const empty = books !== undefined && books.length === 0;
 
   return (
-    <div className={styles.page}>
+    <>
+    <div className={`${styles.page} ${dimmed ? styles.dimmed : ""}`} inert={open ? true : undefined}>
       <header className={styles.masthead}>
         <h1 className={styles.wordmark}>Tome</h1>
         {!empty && books && (
@@ -92,10 +116,10 @@ export default function Library() {
 
         {books && (
           <div className={styles.shelves}>
-            <Shelf books={read} onOpen={openBook} />
+            <Shelf books={read} openId={open?.book.id} onOpen={openBook} />
             {toRead.length > 0 && (
               <div className={styles.toRead}>
-                <Shelf books={toRead} label="To read" quiet onOpen={openBook} />
+                <Shelf books={toRead} label="To read" quiet openId={open?.book.id} onOpen={openBook} />
               </div>
             )}
           </div>
@@ -112,5 +136,7 @@ export default function Library() {
 
       <AddBookDialog open={adding} onClose={() => setAdding(false)} />
     </div>
+    {open && <BookStage book={open.book} origin={open.origin} onClosing={onClosing} onClosed={onClosed} />}
+    </>
   );
 }

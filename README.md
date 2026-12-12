@@ -45,11 +45,20 @@ backup file you can import elsewhere. Clearing site data in the browser deletes 
 - `lib/spine/style.ts` — picks a default spine font, case and colours from a book's subjects and year.
 - `lib/dims.ts` — spine sizes and the shelf packing that adds shelves as they fill.
 - `components/` — the library page, shelves, spines and dialogs.
+- `components/book/` — the open book: `BookStage` (the flight from the shelf and back),
+  `BookBox` (the closed book as a 3D box), `FlipBook` (page turning) and `Pages`.
+
+### About page turning
+
+Page turns use [page-flip](https://github.com/Nodlik/StPageFlip), the library that
+`react-pageflip` wraps, through a small wrapper of Tome's own (`components/book/FlipBook.tsx`).
+`react-pageflip` registers pages through ref callbacks that React 19 runs twice in
+development, and page-flip's animation loop never stops on its own; the wrapper handles both.
 
 ## Build phases
 
 1. ✅ Shelves and generated spines, using sample books
-2. 3D pop-out and page turning
+2. ✅ 3D pop-out and page turning
 3. Add a book: search, covers, photo uploads, backup export
 4. Pages, prompts and autosave
 5. Spine style control and spine backgrounds from covers

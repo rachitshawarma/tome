@@ -7,10 +7,14 @@ import { SPINE_FONTS } from "@/lib/spine/fonts";
 import { clamp } from "@/lib/dims";
 import styles from "./Spine.module.css";
 
-interface Props {
+interface FaceProps {
   book: Book;
   width: number;
   height: number;
+}
+
+interface Props extends FaceProps {
+  hidden?: boolean;
   onOpen?: (book: Book) => void;
 }
 
@@ -75,7 +79,8 @@ function useShrinkToFit(ref: React.RefObject<HTMLElement | null>, size: number, 
   }, [size, fonts, ...deps]);
 }
 
-function SpineImpl({ book, width, height, onOpen }: Props) {
+/** The spine's printed face, shared by the shelf and the 3D book. */
+export function SpineFace({ book, width, height }: FaceProps) {
   const titleRef = useRef<HTMLSpanElement>(null);
   const authorRef = useRef<HTMLSpanElement>(null);
   const style = resolveSpineStyle(book);
@@ -102,15 +107,7 @@ function SpineImpl({ book, width, height, onOpen }: Props) {
   } as CSSProperties;
 
   return (
-    <button
-      type="button"
-      className={styles.spine}
-      style={vars}
-      data-spine={book.id}
-      aria-label={`${book.title}${book.author ? ` by ${book.author}` : ""}`}
-      title={`${book.title}${book.author ? ` — ${book.author}` : ""}`}
-      onClick={() => onOpen?.(book)}
-    >
+    <span className={styles.face} style={vars} aria-hidden>
       <span className={styles.rule} aria-hidden />
       <span
         ref={titleRef}
@@ -126,6 +123,22 @@ function SpineImpl({ book, width, height, onOpen }: Props) {
         </span>
       )}
       <span className={styles.rule} aria-hidden />
+    </span>
+  );
+}
+
+function SpineImpl({ book, width, height, hidden, onOpen }: Props) {
+  return (
+    <button
+      type="button"
+      className={styles.spine}
+      style={{ width, height, visibility: hidden ? "hidden" : undefined }}
+      data-spine={book.id}
+      aria-label={`${book.title}${book.author ? ` by ${book.author}` : ""}`}
+      title={`${book.title}${book.author ? ` — ${book.author}` : ""}`}
+      onClick={() => onOpen?.(book)}
+    >
+      <SpineFace book={book} width={width} height={height} />
     </button>
   );
 }
