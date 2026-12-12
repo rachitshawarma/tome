@@ -29,7 +29,8 @@ const [major] = process.versions.node.split(".").map(Number);
 if (major < 20) fail(`Tome needs Node.js 20 or newer; this computer has ${process.versions.node}. Get the LTS version from https://nodejs.org`);
 
 function npm(args) {
-  const r = spawnSync(win ? "npm.cmd" : "npm", args, { stdio: "inherit", shell: win });
+  // One fixed command string: Windows runs npm through its shell.
+  const r = win ? spawnSync(`npm ${args.join(" ")}`, { stdio: "inherit", shell: true }) : spawnSync("npm", args, { stdio: "inherit" });
   if (r.status !== 0) fail(`"npm ${args.join(" ")}" did not finish. Check the internet connection and try again.`);
 }
 
