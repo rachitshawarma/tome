@@ -1,5 +1,5 @@
 import Dexie, { liveQuery, type Table } from "dexie";
-import type { Book, BookNotes } from "../types";
+import type { Book, BookExtras, BookNotes } from "../types";
 import type { TomeStorage } from "./index";
 
 interface StoredImage {
@@ -11,6 +11,7 @@ class TomeDB extends Dexie {
   books!: Table<Book, string>;
   images!: Table<StoredImage, string>;
   notes!: Table<BookNotes, string>;
+  extras!: Table<BookExtras, string>;
 
   constructor() {
     super("tome");
@@ -22,6 +23,12 @@ class TomeDB extends Dexie {
       books: "id, status, createdAt, sample",
       images: "id",
       notes: "bookId",
+    });
+    this.version(3).stores({
+      books: "id, status, createdAt, sample",
+      images: "id",
+      notes: "bookId",
+      extras: "bookId",
     });
   }
 }
@@ -55,7 +62,7 @@ export class DexieStorage implements TomeStorage {
 
   async deleteBooks(ids: string[]) {
     // A book's photos and notes go with it.
-    await this.db.transaction("rw", [this.db.books, this.db.images, this.db.notes], async () => {
+    await this.db.transaction("rw", [this.db.books, this.db.images, this.db.notes, this.db.extras], async () => {
       const books = await this.db.books.bulkGet(ids);
       const notes = await this.db.notes.bulkGet(ids);
       const images = [
@@ -64,6 +71,7 @@ export class DexieStorage implements TomeStorage {
       ].filter((x): x is string => !!x);
       await this.db.images.bulkDelete(images);
       await this.db.notes.bulkDelete(ids);
+      await this.db.extras.bulkDelete(ids);
       await this.db.books.bulkDelete(ids);
     });
   }
@@ -95,5 +103,25 @@ export class DexieStorage implements TomeStorage {
 
   listImages() {
     return this.db.images.toArray();
+  }
+
+  getExtras(bookId: string) {
+    return this.db.extras.get(bookId);
+  }
+
+  async saveExtras(extras: BookExtras) {
+    await this.db.extras.put(extras);
+  }
+
+  subscribeExtras(bookId: string, cb: (extras: BookExtras | undefined) => void) {
+    const sub = liveQuery(() => this.db.extras.get(bookId)).subscribe({
+      next: cb,
+      error: (e) => console.error("Tome: could not read a book's last pages", e),
+    });
+    return () => sub.unsubscribe();
+  }
+
+  listExtras() {
+    return this.db.extras.toArray();
   }
 }

@@ -56,6 +56,28 @@ page you leave empty can be removed. Lines kept each get their own quotation, wi
 optional page or chapter. Pictures sit two to a page with a caption, and are kept inside
 the book (resized to a sensible size).
 
+## The last spread: kindred books and music
+
+After "What changed in me", one more turn opens a spread.
+
+- **Kindred books** (left): three to five books from Open Library, either by the same author
+  or sharing the book's subjects, each with a line on why. Every one is an Open Library
+  record, and books already on your shelves are left out. "Add to To read" puts one on
+  your To-read shelf with a copy of its cover; "Show others" shows more.
+- **Music for this book** (right): choose a mood (melancholy, pastoral, nocturnal,
+  romantic, tense, wistful, joyful, epic or contemplative). Eight pieces are chosen from
+  Tome's own list (`lib/music/tracks.ts`: classical, jazz, folk, film scores and songs,
+  tagged by mood and era), favouring music from around the book's own time. Each one is
+  confirmed with the free iTunes Search API before it is shown, and links to Apple Music,
+  with Spotify and YouTube searches beside it. Nothing plays inside Tome. You can also
+  paste a playlist of your own.
+
+Both are made once per book and kept (in backups too); "Show others" and "find others"
+make new ones. Only the book's title, author and subjects are sent, never anything you
+wrote. iTunes asks for about 20 calls a minute, so pieces are checked about three seconds
+apart and appear as they are confirmed; answers are remembered so nothing is looked up
+twice. If Open Library or iTunes can't be reached, the page says so and offers "Try again".
+
 ## The bookcase
 
 Books stand in walnut bookcases (the To-read books in a paler oak one). Shelves fill left to
@@ -123,4 +145,4 @@ development, and page-flip's animation loop never stops on its own; the wrapper 
 3. ✅ Add a book: search, covers, photo uploads, backup export
 4. ✅ Pages, prompts and autosave
 5. ✅ Spine style control, changing a book, wooden bookcases (spine backgrounds from covers were skipped)
-6. Similar books and playlist
+6. ✅ Kindred books and a playlist for each book

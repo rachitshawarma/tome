@@ -5,6 +5,7 @@ import type { Book, BookNotes } from "@/lib/types";
 import { BackCover, FrontCover } from "./Covers";
 import { WritingPage } from "./Writing";
 import styles from "./Book.module.css";
+import { KindredPage, PlaylistPage } from "./LastPages";
 
 type Side = "left" | "right";
 
@@ -93,18 +94,12 @@ export function buildPages(book: Book, notes: BookNotes, W: number, H: number, p
   ));
   push((i) => (
     <Leaf key="kindred" side={side(i)}>
-      <div className={styles.section}>
-        <h3 className={styles.sectionTitle}>Kindred books</h3>
-        <p className={styles.quietNote}>Books that share its subjects, and others by the same hand, will gather here.</p>
-      </div>
+      <KindredPage of={book} H={H} />
     </Leaf>
   ));
   push((i) => (
     <Leaf key="playlist" side={side(i)}>
-      <div className={styles.section}>
-        <h3 className={styles.sectionTitle}>Music for this book</h3>
-        <p className={styles.quietNote}>Choose a mood, and a short list of music will be found to go with it.</p>
-      </div>
+      <PlaylistPage of={book} />
     </Leaf>
   ));
   push((i) => <Leaf key="end1" side={side(i)} kind="endpaper" />);

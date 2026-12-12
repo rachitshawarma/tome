@@ -7,8 +7,8 @@ import { asIsbn, type CatalogEdition, type CatalogWork, type SearchResponse } fr
  * sent to either: the User-Agent names the app, not the person.
  */
 
-const UA = "Tome/0.1 (personal reading library)";
-const OL = "https://openlibrary.org";
+export const UA = "Tome/0.1 (personal reading library)";
+export const OL = "https://openlibrary.org";
 const TIMEOUT_MS = 9000;
 
 // ---- a small in-memory cache, so retyping a search costs nothing ----
@@ -16,7 +16,7 @@ const TIMEOUT_MS = 9000;
 const cache = new Map<string, { at: number; value: unknown }>();
 const TTL_MS = 15 * 60 * 1000;
 
-async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+export async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value as T;
   const value = await load();
@@ -25,7 +25,7 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   return value;
 }
 
-async function getJson(url: string): Promise<unknown> {
+export async function getJson(url: string): Promise<unknown> {
   const res = await fetch(url, {
     headers: { "User-Agent": UA, Accept: "application/json" },
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -68,7 +68,7 @@ export function cleanSubjects(raw: unknown): string[] | undefined {
   return out.length ? out : undefined;
 }
 
-const olCover = (id: unknown, size: "M" | "L") =>
+export const olCover = (id: unknown, size: "M" | "L") =>
   typeof id === "number" && id > 0 ? `https://covers.openlibrary.org/b/id/${id}-${size}.jpg` : undefined;
 
 function preferIsbn13(list: unknown): string | undefined {

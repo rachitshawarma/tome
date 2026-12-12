@@ -1,4 +1,5 @@
-import type { Book, BookNotes } from "./types";
+import type { Book, BookExtras, BookNotes, ConfirmedTrack, KindredBook } from "./types";
+import { MOODS, type Mood } from "./music/tracks";
 import { forgetNotes, normalizeNotes } from "./notes";
 import { getStorage } from "./storage";
 
@@ -8,11 +9,12 @@ import { getStorage } from "./storage";
  */
 interface BackupFile {
   app: "tome";
-  /** 1 had no notes; 2 adds them. */
-  version: 1 | 2;
+  /** 1 had no notes; 2 adds them; 3 adds kindred books, moods and playlists. */
+  version: 1 | 2 | 3;
   exportedAt: string;
   books: Book[];
   notes?: BookNotes[];
+  extras?: BookExtras[];
   images: { id: string; type: string; data: string }[];
 }
 
@@ -34,9 +36,10 @@ function base64ToBlob(data: string, type: string): Blob {
 
 export async function exportBackup(): Promise<{ blob: Blob; filename: string; books: number }> {
   const s = await getStorage();
-  const [books, images, allNotes] = await Promise.all([s.listBooks(), s.listImages(), s.listNotes()]);
+  const [books, images, allNotes, allExtras] = await Promise.all([s.listBooks(), s.listImages(), s.listNotes(), s.listExtras()]);
   const ids = new Set(books.map((b) => b.id));
   const notes = allNotes.filter((n) => ids.has(n.bookId));
+  const extras = allExtras.filter((x) => ids.has(x.bookId));
   // Only photos that a book or its pages still use.
   const used = new Set(
     [
@@ -46,10 +49,11 @@ export async function exportBackup(): Promise<{ blob: Blob; filename: string; bo
   );
   const file: BackupFile = {
     app: "tome",
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     books,
     notes,
+    extras,
     images: await Promise.all(
       images.filter((i) => used.has(i.id)).map(async (i) => ({ id: i.id, type: i.blob.type || "image/jpeg", data: await blobToBase64(i.blob) })),
     ),
@@ -95,7 +99,7 @@ export async function importBackup(file: File): Promise<{ books: number; images:
     throw new Error("That file isn't a Tome backup.");
   }
   if (data?.app !== "tome" || !Array.isArray(data.books)) throw new Error("That file isn't a Tome backup.");
-  if (data.version !== 1 && data.version !== 2) throw new Error("That backup comes from a newer version of Tome.");
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3) throw new Error("That backup comes from a newer version of Tome.");
 
   const books = data.books.map(cleanBook).filter((b): b is Book => !!b);
   const s = await getStorage();
@@ -115,6 +119,44 @@ export async function importBackup(file: File): Promise<{ books: number; images:
     );
     await s.saveNotes(normalizeNotes(raw.bookId, { ...raw, pages }));
   }
+  for (const raw of Array.isArray(data.extras) ? data.extras : []) {
+    const x = cleanExtras(raw, ids);
+    if (x) await s.saveExtras(x);
+  }
   forgetNotes([...ids]);
   return { books: books.length, images };
+}
+
+const isWebLink = (v: unknown): v is string => {
+  if (!isStr(v)) return false;
+  try {
+    return ["http:", "https:"].includes(new URL(v).protocol);
+  } catch {
+    return false;
+  }
+};
+
+function cleanExtras(raw: unknown, ids: Set<string>): BookExtras | null {
+  const r = raw as Partial<BookExtras> | null;
+  if (!r || !isStr(r.bookId) || !ids.has(r.bookId)) return null;
+  const mood = (m: unknown): m is Mood => MOODS.includes(m as Mood);
+  const out: BookExtras = { bookId: r.bookId };
+  if (mood(r.mood)) out.mood = r.mood;
+  if (isWebLink(r.playlistLink)) out.playlistLink = r.playlistLink;
+  const p = r.playlist;
+  if (p && mood(p.mood) && Array.isArray(p.tracks)) {
+    const tracks = p.tracks.filter(
+      (t): t is ConfirmedTrack => !!t && isStr(t.title) && isStr(t.artist) && isWebLink(t.appleUrl),
+    );
+    out.playlist = { mood: p.mood, tracks, round: Number(p.round) || 0, at: Number(p.at) || Date.now() };
+  }
+  const k = r.kindred;
+  if (k && Array.isArray(k.candidates)) {
+    const candidates = k.candidates.filter(
+      (c): c is KindredBook =>
+        !!c && isStr(c.title) && isStr(c.author) && isStr(c.reason) && !!c.source && isWebLink(c.source.url),
+    );
+    out.kindred = { candidates, round: Number(k.round) || 0, at: Number(k.at) || Date.now() };
+  }
+  return out;
 }
