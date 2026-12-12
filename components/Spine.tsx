@@ -18,6 +18,8 @@ interface FaceProps {
 
 interface Props extends FaceProps {
   hidden?: boolean;
+  /** Faded back, while a search looks for other books. */
+  dim?: boolean;
   onOpen?: (book: Book) => void;
 }
 
@@ -154,11 +156,11 @@ export function SpineFace({ book, width, height, photoUrl }: FaceProps) {
   );
 }
 
-function SpineImpl({ book, width, height, hidden, onOpen }: Props) {
+function SpineImpl({ book, width, height, hidden, dim, onOpen }: Props) {
   return (
     <button
       type="button"
-      className={styles.spine}
+      className={`${styles.spine} ${dim ? styles.dim : ""}`}
       style={{ width, height, visibility: hidden ? "hidden" : undefined }}
       data-spine={book.id}
       aria-label={`${book.title}${book.author ? ` by ${book.author}` : ""}`}

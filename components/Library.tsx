@@ -5,7 +5,10 @@ import type { Book, BookNotes } from "@/lib/types";
 import { getStorage } from "@/lib/storage";
 import { makeSampleBooks } from "@/lib/sample-books";
 import { useBooks } from "./useBooks";
-import { Shelf } from "./Shelf";
+import { Wall, type WallHandle } from "./Wall";
+import { Welcome } from "./Welcome";
+import { useInstall } from "./Install";
+import { matchesQuery, ORDER_LABELS, ORDERS, sortBooks, useLamp, usePref, type Order } from "@/lib/prefs";
 import { AddBookDialog } from "./add/AddBookDialog";
 import { preloadBookImages } from "./useImageUrl";
 import { exportBackup, importBackup } from "@/lib/backup";
@@ -119,9 +122,62 @@ export default function Library() {
     return () => window.removeEventListener("pagehide", on);
   }, [finishRemoval]);
 
+  const [order, setOrder] = usePref<Order>("tome.order", "added", ORDERS);
+  const [lamp, setLamp] = useLamp();
   const shown = useMemo(() => books?.filter((b) => b.id !== removed?.id), [books, removed]);
-  const read = useMemo(() => shown?.filter((b) => b.status === "read") ?? [], [shown]);
-  const toRead = useMemo(() => shown?.filter((b) => b.status === "toread") ?? [], [shown]);
+  const sorted = useMemo(() => (shown ? sortBooks(shown, order) : undefined), [shown, order]);
+  const read = useMemo(() => sorted?.filter((b) => b.status === "read") ?? [], [sorted]);
+  const toRead = useMemo(() => sorted?.filter((b) => b.status === "toread") ?? [], [sorted]);
+
+  // ---- finding a book ----
+  const wallRef = useRef<WallHandle>(null);
+  const [query, setQuery] = useState("");
+  const matches = useMemo(() => (query.trim() && sorted ? sorted.filter((b) => matchesQuery(b, query)) : []), [sorted, query]);
+  const dimIds = useMemo(
+    () => (query.trim() && sorted ? new Set(sorted.filter((b) => !matchesQuery(b, query)).map((b) => b.id)) : undefined),
+    [sorted, query],
+  );
+  const matchAt = useRef(0);
+  // A moment after typing stops, glide to the first book found.
+  useEffect(() => {
+    matchAt.current = 0;
+    if (!matches.length) return;
+    const t = setTimeout(() => wallRef.current?.showBook(matches[0].id), 380);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
+  const nextMatch = () => {
+    if (!matches.length) return;
+    matchAt.current = (matchAt.current + (matchAt.current === 0 && !document.querySelector(":focus[data-spine]") ? 0 : 1)) % matches.length;
+    wallRef.current?.showBook(matches[matchAt.current].id, true);
+  };
+
+  // ---- a new book: the view goes to it ----
+  const knownIds = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!books) return;
+    const ids = new Set(books.map((b) => b.id));
+    const prev = knownIds.current;
+    knownIds.current = ids;
+    if (!prev) return;
+    const fresh = books.filter((b) => !prev.has(b.id));
+    if (fresh.length === 1) {
+      const t = setTimeout(() => wallRef.current?.showBook(fresh[0].id), 60);
+      return () => clearTimeout(t);
+    }
+  }, [books]);
+
+  // A new order: back to the start of the books, to see them rearranged.
+  const firstOrder = useRef(order);
+  useEffect(() => {
+    if (order === firstOrder.current) return;
+    firstOrder.current = order;
+    const t = setTimeout(() => wallRef.current?.showBooks(), 60);
+    return () => clearTimeout(t);
+  }, [order]);
+
+  const [guide, setGuide] = useState(false);
+  const { canInstall, install } = useInstall();
   const hasSamples = books?.some((b) => b.sample) ?? false;
 
   const addSamples = useCallback(async (copies = 1) => {
@@ -185,51 +241,82 @@ export default function Library() {
     <div className={`${styles.page} ${dimmed ? styles.dimmed : ""}`} inert={open ? true : undefined}>
       <header className={styles.masthead}>
         <h1 className={styles.wordmark}>Tome</h1>
-        {!empty && books && (
-          <button type="button" className="btn" onClick={() => setAdding(true)}>
-            Add a book
-          </button>
+        {books && !empty && (
+          <div className={styles.tools}>
+            <div className={styles.find}>
+              <input
+                type="search"
+                aria-label="Find a book"
+                placeholder="Find a book"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    nextMatch();
+                  } else if (e.key === "Escape") setQuery("");
+                }}
+                autoComplete="off"
+              />
+              {query.trim() && (
+                <span className={styles.found} aria-live="polite">
+                  {matches.length ? `${matches.length} found` : "Not on these shelves"}
+                </span>
+              )}
+            </div>
+            <label className={styles.order}>
+              <span className="visually-hidden">Order the shelves</span>
+              <select value={order} onChange={(e) => setOrder(e.target.value as Order)}>
+                {ORDERS.map((o) => (
+                  <option key={o} value={o}>
+                    {ORDER_LABELS[o]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className={styles.lampSwitch}
+              aria-pressed={lamp}
+              onClick={() => setLamp(!lamp)}
+              title={lamp ? "Daylight" : "Lamplight"}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+                <path d="M8 3h8l3 8H5l3-8Z" fill={lamp ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+                <path d="M12 11v8M8.5 20.5h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              <span>{lamp ? "Lamplight" : "Daylight"}</span>
+            </button>
+            <button type="button" className="btn" onClick={() => setAdding(true)}>
+              Add a book
+            </button>
+          </div>
         )}
       </header>
 
       <main className={styles.main} onKeyDown={moveSpineFocus}>
-        {empty && (
-          <div className={styles.empty}>
-            <p className={styles.emptyLead}>An empty shelf, waiting.</p>
-            <p className={styles.emptyBody}>
-              Begin with a book that stayed with you, the one you still think about on quiet evenings.
-              You can add the lines you kept and what it changed in you later.
-            </p>
-            <div className={styles.emptyActions}>
-              <button type="button" className="btn" onClick={() => setAdding(true)}>
-                Add a book
-              </button>
-              <button type="button" className="quiet-link" onClick={() => addSamples()}>
-                or browse a shelf of classics first
-              </button>
-              <button type="button" className="quiet-link" onClick={() => importInput.current?.click()}>
-                or bring back a backup
-              </button>
-            </div>
-          </div>
-        )}
-
         {books && (
-          <div className={styles.shelves}>
-            <Shelf books={read} openId={open?.book.id} onOpen={openBook} />
-            {toRead.length > 0 && (
-              <div className={styles.toRead}>
-                <Shelf books={toRead} label="To read" quiet openId={open?.book.id} onOpen={openBook} />
-              </div>
-            )}
-          </div>
+          <Wall ref={wallRef} read={read} toRead={toRead} openId={open?.book.id} dimIds={dimIds} onOpen={openBook} />
         )}
+        {empty && (
+          <Welcome
+            kind="first"
+            onAdd={() => setAdding(true)}
+            onSamples={() => addSamples()}
+            onImport={() => importInput.current?.click()}
+          />
+        )}
+        {guide && !empty && <Welcome kind="guide" onClose={() => setGuide(false)} />}
       </main>
 
       <footer className={styles.footer}>
         <p className={styles.notice} aria-live="polite">{notice}</p>
         {!empty && books && (
           <div className={styles.footerLinks}>
+            <button type="button" className="quiet-link" onClick={() => setGuide(true)}>A short guide</button>
+            {canInstall && (
+              <button type="button" className="quiet-link" onClick={install}>Install Tome</button>
+            )}
             <button type="button" className="quiet-link" onClick={doExport}>Export a backup</button>
             <button type="button" className="quiet-link" onClick={() => importInput.current?.click()}>Import a backup</button>
             {hasSamples && (

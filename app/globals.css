@@ -8,7 +8,24 @@
   --font-display: var(--font-im-fell), "IM Fell English", Georgia, serif;
   --font-body: var(--font-eb-garamond), "EB Garamond", Georgia, serif;
 
+  /* The room around the bookcase: paper by day, a dim study by lamplight. */
+  --room: var(--paper);
+  --room-ink: var(--ink);
+  --room-muted: var(--muted);
+  --room-rule: var(--rule);
+  --room-accent: var(--accent);
+  --room-deep: #ece6db;
+
   color-scheme: light;
+}
+
+.lamplight {
+  --room: #17120d;
+  --room-ink: #eee4d3;
+  --room-muted: #b9ab95;
+  --room-rule: rgba(238, 228, 211, 0.22);
+  --room-accent: #e0a3a9;
+  --room-deep: #0f0b08;
 }
 
 *,
@@ -25,7 +42,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--room);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 18px;

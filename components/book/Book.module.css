@@ -558,3 +558,21 @@
   border-color: var(--accent);
   background: rgba(140, 47, 57, 0.05);
 }
+
+/* The controls around the open book stand in the room, not on the page: by lamplight
+   they take the room's colours. */
+.controls,
+.close {
+  color: var(--room-muted);
+}
+
+.controls :global(.quiet-link),
+.close :global(.quiet-link) {
+  color: var(--room-muted);
+  text-decoration-color: var(--room-rule);
+}
+
+.controls :global(.quiet-link:hover),
+.close :global(.quiet-link:hover) {
+  color: var(--room-accent);
+}

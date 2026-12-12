@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1d14"/><stop offset="1" stop-color="#3a2a1e"/></linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a603f"/><stop offset=".25" stop-color="#6b4a33"/><stop offset="1" stop-color="#4a3222"/></linearGradient>
+    <linearGradient id="round" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#wall)"/>
+  <rect x="150" y="128" width="62" height="236" rx="3" fill="#8C2F39"/>
+  <rect x="216" y="104" width="76" height="260" rx="3" fill="#24395a"/>
+  <rect x="296" y="146" width="58" height="218" rx="3" fill="#c79a4b"/>
+  <rect x="150" y="128" width="62" height="236" rx="3" fill="url(#round)"/>
+  <rect x="216" y="104" width="76" height="260" rx="3" fill="url(#round)"/>
+  <rect x="296" y="146" width="58" height="218" rx="3" fill="url(#round)"/>
+  <g stroke="#E6D3A3" stroke-width="3" opacity=".8">
+    <path d="M164 156h34M164 336h34M232 134h44M232 336h44"/>
+    <path d="M308 174h34M308 336h34" stroke="#3a2a12"/>
+  </g>
+  <rect x="112" y="364" width="288" height="24" fill="url(#board)"/>
+  <rect x="112" y="364" width="288" height="3" fill="#a07650"/>
+</svg>
