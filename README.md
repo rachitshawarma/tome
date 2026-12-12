@@ -56,6 +56,27 @@ page you leave empty can be removed. Lines kept each get their own quotation, wi
 optional page or chapter. Pictures sit two to a page with a caption, and are kept inside
 the book (resized to a sensible size).
 
+## Spines, photos and details
+
+A book with a cover gets a spine made from that cover: a strip from its left edge, softened
+towards the edge's own colour, with the title and author set over it. A book without a
+cover gets a cloth binding. The lettering is chosen from the book's subjects and year, and
+its colour is always checked against the background so it stays readable.
+
+Open a book and choose **Spine, photos & details** (top left) to change any of it:
+
+- **Spine:** the lettering (each of the 15 faces shown with the book's own title), capitals
+  or not, regular or bold, and the background: a strip of the cover (slide to take it from
+  further along) or a plain colour. Colours offered include the cover's own. If you pick a
+  lettering colour that would be hard to read, Tome says so and offers a readable one.
+  "Back to the suggested style" undoes it all.
+- **Your photos:** add, replace or remove your own photo of the cover or spine, with the
+  same four-corner straightening as when adding a book. Your photos always win.
+- **Details:** title, author, year, pages, subjects, and which shelf it stands on.
+- **Remove this book**, after asking, with everything written in it.
+
+Nothing changes until you press **Save**.
+
 ## Your data
 
 Books and photos are stored in this browser only. **Export a backup** at the foot of the
@@ -74,7 +95,7 @@ Clearing site data in the browser deletes your library, so keep a backup.
   (the printings of a work) and `cover` (fetches a cover from those hosts only, so the browser
   can keep a copy).
 - `lib/server/catalog.ts` — the catalogue lookups behind those routes.
-- `lib/images.ts` — cover colour, and the four-corner perspective correction for photos.
+- `lib/images.ts` — cover colours (main, left edge, palette), and the four-corner perspective correction for photos.
 - `lib/backup.ts` — export and import.
 - `components/add/` — the "Add a book" dialog and the photo straightener.
 - `lib/notes.ts` — the sections and their prompts, and loading and saving what you write.
@@ -82,6 +103,7 @@ Clearing site data in the browser deletes your library, so keep a backup.
 - `lib/storage/` — the storage interface (`index.ts`) and its IndexedDB implementation (`dexie.ts`).
   A cloud database can implement the same interface.
 - `lib/spine/style.ts` — picks a default spine font, case and colours from a book's subjects and year.
+- `components/edit/` — the "Spine, photos & details" dialog.
 - `lib/dims.ts` — spine sizes and the shelf packing that adds shelves as they fill.
 - `components/` — the library page, shelves, spines and dialogs.
 - `components/book/` — the open book: `BookStage` (the flight from the shelf and back),
@@ -100,5 +122,5 @@ development, and page-flip's animation loop never stops on its own; the wrapper 
 2. ✅ 3D pop-out and page turning
 3. ✅ Add a book: search, covers, photo uploads, backup export
 4. ✅ Pages, prompts and autosave
-5. Spine style control and spine backgrounds from covers
+5. ✅ Spine style control and spine backgrounds from covers
 6. Similar books and playlist

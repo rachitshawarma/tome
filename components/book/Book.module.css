@@ -53,6 +53,13 @@
   transition: opacity 400ms ease, color 400ms ease;
 }
 
+.edit {
+  position: absolute;
+  top: clamp(16px, 4vw, 36px);
+  left: clamp(20px, 5vw, 56px);
+  transition: opacity 400ms ease, color 400ms ease;
+}
+
 .closeGone {
   opacity: 0;
   pointer-events: none;

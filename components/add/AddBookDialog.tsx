@@ -35,6 +35,7 @@ interface Picture {
   url: string;
   aspect: number;
   color?: string;
+  edge?: string;
 }
 
 interface Photo extends Picture {
@@ -44,7 +45,7 @@ interface Photo extends Picture {
 
 const EMPTY: Draft = { title: "", author: "", year: "", pages: "", subjects: "", status: "read" };
 
-function picture(blob: Blob, info: { aspect: number; color?: string }): Picture {
+function picture(blob: Blob, info: { aspect: number; color?: string; edge?: string }): Picture {
   return { blob, url: URL.createObjectURL(blob), ...info };
 }
 
@@ -243,6 +244,11 @@ export function AddBookDialog({ open, onClose }: Props) {
     p.original = file;
     setPhotos((ps) => ({ ...ps, [kind]: p }));
     setCropping(null);
+    if (kind === "cover") {
+      describeImage(result.blob)
+        .then(({ color, edge }) => setPhotos((ps) => (ps.cover === p ? { ...ps, cover: { ...p, color, edge } } : ps)))
+        .catch(() => {});
+    }
   }
 
   function removePhoto(kind: PhotoKind) {
@@ -265,10 +271,13 @@ export function AddBookDialog({ open, onClose }: Props) {
       pageCount: int(draft.pages),
       subjects: [...new Map(draft.subjects.split(",").map((s) => s.trim()).filter(Boolean).map((s) => [s.toLowerCase(), s])).values()],
       coverColor: cover?.color,
+      coverEdgeColor: photos.cover?.edge ?? cover?.edge,
+      // Stands in for the cover that will be stored, so the preview spine shows its art.
+      coverImageId: photos.cover || cover ? "preview" : undefined,
       status: draft.status,
       createdAt: 0,
     }),
-    [draft, cover],
+    [draft, cover, photos.cover],
   );
 
   async function save(e: FormEvent) {
@@ -280,7 +289,7 @@ export function AddBookDialog({ open, onClose }: Props) {
       const s = await getStorage();
       const coverPhoto = photos.cover;
       const spinePhoto = photos.spine;
-      const coverColor = coverPhoto ? (await describeImage(coverPhoto.blob)).color : cover?.color;
+      const facts = coverPhoto ? await describeImage(coverPhoto.blob) : cover;
       const book: Book = {
         id: crypto.randomUUID(),
         title: draft.title.trim(),
@@ -294,7 +303,8 @@ export function AddBookDialog({ open, onClose }: Props) {
         status: draft.status,
         createdAt: Date.now(),
         coverAspect: coverPhoto?.aspect ?? cover?.aspect,
-        coverColor,
+        coverColor: facts?.color,
+        coverEdgeColor: facts?.edge,
         coverImageId: cover ? await s.putImage(cover.blob) : undefined,
         coverPhotoId: coverPhoto ? await s.putImage(coverPhoto.blob) : undefined,
         spinePhotoId: spinePhoto ? await s.putImage(spinePhoto.blob) : undefined,
@@ -430,7 +440,7 @@ export function AddBookDialog({ open, onClose }: Props) {
             <div className={styles.previewCol}>
               <div className={styles.bookPreview} aria-label="How it will look">
                 <div className={styles.previewSpine} style={{ width: spineW, height: ph }}>
-                  <SpineFace book={preview} width={spineW} height={ph} photoUrl={photos.spine?.url} />
+                  <SpineFace book={preview} width={spineW} height={ph} photoUrl={photos.spine?.url} coverUrl={photos.cover?.url ?? cover?.url} />
                 </div>
                 <div className={styles.previewCover} style={{ width: pw, height: ph }}>
                   <FrontCover book={preview} width={pw} height={ph} imageUrl={coverUrl} />

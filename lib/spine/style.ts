@@ -43,7 +43,21 @@ function fontByYear(year?: number): { font: SpineFont; letterCase: LetterCase; w
   return { font: "Cormorant Garamond", letterCase: "upper", weight: 700 };
 }
 
-export function defaultSpineStyle(book: Pick<Book, "title" | "author" | "year" | "subjects" | "coverColor">): SpineStyle {
+/** Where a spine's art strip is taken from by default: the cover's left edge, as on a real book. */
+export const DEFAULT_ART_POSITION = 0.03;
+
+/** Lettering for a background: foil on dark cloth, ink on light, always readable. */
+export function textFor(background: string): string {
+  return readableOn(background, luminance(background) < 0.3 ? FOIL_ON_DARK : INK_ON_LIGHT);
+}
+
+export const CLOTH_COLOURS = CLOTH;
+export const FOIL = FOIL_ON_DARK;
+export const INK_LETTERING = INK_ON_LIGHT;
+
+type StyleSource = Pick<Book, "title" | "author" | "year" | "subjects" | "coverColor" | "coverEdgeColor" | "coverImageId" | "coverPhotoId">;
+
+export function defaultSpineStyle(book: StyleSource): SpineStyle {
   const subjects = (book.subjects ?? []).join(" | ").toLowerCase();
   let chosen = fontByYear(book.year);
 
@@ -58,16 +72,26 @@ export function defaultSpineStyle(book: Pick<Book, "title" | "author" | "year" |
     }
   }
 
-  // A spine usually shares its cover's colour; without a cover, pick a cloth.
-  const background = book.coverColor ?? CLOTH[hashString(book.title + "|" + book.author) % CLOTH.length];
-  const preferred = luminance(background) < 0.3 ? FOIL_ON_DARK : INK_ON_LIGHT;
-  const textColor = readableOn(background, preferred);
+  // A spine continues its cover: a strip of the cover's art, softened towards the colour
+  // of that edge. Without a cover, a cloth binding.
+  const hasCover = !!(book.coverPhotoId || book.coverImageId);
+  const background = book.coverEdgeColor ?? book.coverColor ?? CLOTH[hashString(book.title + "|" + book.author) % CLOTH.length];
 
-  return { ...chosen, background, textColor };
+  return {
+    ...chosen,
+    background,
+    textColor: textFor(background),
+    art: hasCover ? "cover" : "plain",
+    artPosition: DEFAULT_ART_POSITION,
+  };
 }
 
 export function resolveSpineStyle(book: Book): SpineStyle {
-  return book.spineStyle ?? defaultSpineStyle(book);
+  if (!book.spineStyle) return defaultSpineStyle(book);
+  const style = { art: "plain" as const, artPosition: DEFAULT_ART_POSITION, ...book.spineStyle };
+  // Art needs a cover to come from.
+  if (style.art === "cover" && !(book.coverPhotoId || book.coverImageId)) style.art = "plain";
+  return style;
 }
 
 export function applyCase(text: string, letterCase: LetterCase): string {

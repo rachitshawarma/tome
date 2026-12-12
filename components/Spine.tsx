@@ -5,7 +5,7 @@ import type { Book } from "@/lib/types";
 import { applyCase, resolveSpineStyle } from "@/lib/spine/style";
 import { SPINE_FONTS } from "@/lib/spine/fonts";
 import { clamp } from "@/lib/dims";
-import { useImageUrl } from "./useImageUrl";
+import { coverImageOf, useImageUrl } from "./useImageUrl";
 import styles from "./Spine.module.css";
 
 interface FaceProps {
@@ -14,6 +14,8 @@ interface FaceProps {
   height: number;
   /** Shows this photo instead of the book's stored one (used by the "Add a book" preview). */
   photoUrl?: string;
+  /** The cover to take art from, instead of the stored one (used by previews). */
+  coverUrl?: string;
 }
 
 interface Props extends FaceProps {
@@ -83,7 +85,7 @@ function useShrinkToFit(ref: React.RefObject<HTMLElement | null>, size: number, 
 }
 
 /** The spine's printed face, shared by the shelf and the 3D book. */
-export function SpineFace({ book, width, height, photoUrl }: FaceProps) {
+export function SpineFace({ book, width, height, photoUrl, coverUrl }: FaceProps) {
   const stored = useImageUrl(photoUrl ? undefined : book.spinePhotoId);
   const photo = photoUrl ?? stored;
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -92,6 +94,9 @@ export function SpineFace({ book, width, height, photoUrl }: FaceProps) {
   const font = SPINE_FONTS[style.font];
   const upper = style.letterCase === "upper";
   const weight = font.hasBold ? style.weight : 400;
+  const wantsArt = !photo && style.art === "cover";
+  const storedCover = useImageUrl(wantsArt && !coverUrl ? coverImageOf(book) : undefined);
+  const art = wantsArt ? (coverUrl ?? storedCover) : undefined;
 
   const title = applyCase(book.title, style.letterCase);
   const titleFit = fitText(title, font.widthFactor, upper, height * 0.66, width);
@@ -122,7 +127,21 @@ export function SpineFace({ book, width, height, photoUrl }: FaceProps) {
   }
 
   return (
-    <span className={styles.face} style={vars} aria-hidden>
+    <span className={`${styles.face} ${art ? styles.artFace : ""}`} style={vars} aria-hidden>
+      {art && (
+        <>
+          {/* A strip of the cover's own art, softened towards the spine colour. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={art}
+            alt=""
+            draggable={false}
+            className={styles.art}
+            style={{ objectPosition: `${Math.round((style.artPosition ?? 0.03) * 100)}% 50%` }}
+          />
+          <span className={styles.veil} aria-hidden />
+        </>
+      )}
       <span className={styles.rule} aria-hidden />
       <span
         ref={titleRef}

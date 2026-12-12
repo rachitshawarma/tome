@@ -8,6 +8,7 @@ import { emptyPage, rememberNotes, storeNotes } from "@/lib/notes";
 import { getStorage } from "@/lib/storage";
 import { shrinkPhoto } from "@/lib/images";
 import { NotesProvider, type NotesApi } from "./Writing";
+import { EditBookDialog } from "../edit/EditBookDialog";
 import { clamp } from "@/lib/dims";
 import { DEFAULT_ASPECT, FLIGHT_TIMES, flightKeyframes, stageLayout, type Rect } from "@/lib/book-geometry";
 import { BookBox } from "./BookBox";
@@ -65,6 +66,7 @@ export default function BookStage({ book, initialNotes, origin, onClosing, onClo
   const coverCentre = { x: vp.w / 2 + (portrait ? 0 : W / 2), y: cy };
 
   const [phase, setPhaseState] = useState<Phase>(reduced ? "open" : "flying-in");
+  const [editing, setEditing] = useState(false);
   const phaseRef = useRef(phase);
   const setPhase = useCallback((p: Phase) => {
     phaseRef.current = p;
@@ -277,6 +279,8 @@ export default function BookStage({ book, initialNotes, origin, onClosing, onClo
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // A dialog over the book handles its own keys (Escape closes the dialog, not the book).
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         requestClose();
@@ -373,6 +377,16 @@ export default function BookStage({ book, initialNotes, origin, onClosing, onClo
       >
         Return to shelf
       </button>
+
+      <button
+        type="button"
+        className={`quiet-link ${styles.edit} ${settled ? "" : styles.closeGone}`}
+        onClick={() => setEditing(true)}
+        tabIndex={settled ? 0 : -1}
+      >
+        Spine, photos &amp; details
+      </button>
+      {editing && <EditBookDialog book={book} onClose={() => setEditing(false)} />}
     </div>
   );
 }

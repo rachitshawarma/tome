@@ -108,3 +108,45 @@
   object-fit: fill;
   user-select: none;
 }
+
+/* A spine made from the cover's art: the strip sits under a veil of the spine colour,
+   with the lettering and rules above both. */
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.85) blur(0.4px);
+  user-select: none;
+  pointer-events: none;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: var(--spine-bg);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.artFace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 22%, rgba(0, 0, 0, 0) 68%, rgba(0, 0, 0, 0.2) 100%);
+  pointer-events: none;
+}
+
+.artFace > .rule,
+.artFace > .title,
+.artFace > .author {
+  position: relative;
+  z-index: 1;
+}
+
+/* Keeps lettering clear of busy art. */
+.artFace > .title,
+.artFace > .author {
+  text-shadow: 0 0 3px var(--spine-bg), 0 0 1px var(--spine-bg);
+}

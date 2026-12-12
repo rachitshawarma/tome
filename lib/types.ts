@@ -24,7 +24,12 @@ export interface SpineStyle {
   weight: 400 | 700;
   letterCase: LetterCase;
   textColor: string;
+  /** The spine's colour; with cover art, the colour the art is softened towards. */
   background: string;
+  /** "cover": a strip of the cover's own art behind the lettering. "plain": colour only. */
+  art?: "cover" | "plain";
+  /** Where the strip is taken from, 0 (left edge of the cover) to 1 (right edge). */
+  artPosition?: number;
 }
 
 export interface Book {
@@ -44,8 +49,10 @@ export interface Book {
   spinePhotoId?: string;
   /** Spine photo width / height, so a photographed spine keeps its real proportions. */
   spineAspect?: number;
-  /** Dominant colour of the cover, used for the back of the book and the default spine. */
+  /** Dominant colour of the cover, used for the back of the book. */
   coverColor?: string;
+  /** Average colour of the cover's left edge, where a real spine would continue it. */
+  coverEdgeColor?: string;
   /** Where the details came from. */
   source?: BookSource;
   status: ShelfStatus;
