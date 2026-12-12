@@ -2,6 +2,9 @@
 
 A quiet private library for the books you have read and what they did to you.
 
+**Open it now: https://thetome.vercel.app** — nothing to install, no account. Your books
+stay in your own browser.
+
 Everything runs for free: your books live in your own browser (IndexedDB), fonts are
 self-hosted, and the only outside services are free, keyless ones (Open Library and the
 iTunes Search API), plus Google Books if you choose to add a free key.
@@ -30,22 +33,27 @@ need (no personal data, no keys).
 
 ### 2. Online, free, for anyone with the link
 
-Tome can be hosted on [Vercel](https://vercel.com)'s free Hobby plan (for personal,
+Tome is live at **https://thetome.vercel.app**. Open it in any browser, on a phone or a
+computer. Each visitor's books live only in their own browser, so everyone who opens the
+link has their own private library; use *Export a backup* to keep a copy or move to
+another device.
+
+To host your own copy, use [Vercel](https://vercel.com)'s free Hobby plan (for personal,
 non-commercial use):
 
-1. Put this folder in a GitHub repository (GitHub Desktop makes this a few clicks).
+1. Fork https://github.com/rachitshawarma/tome on GitHub (or put your own copy in a
+   repository).
 2. Sign in to vercel.com with GitHub, choose **Add New → Project**, pick the repository and
    press **Deploy**. Nothing needs changing: Vercel recognises Next.js.
 3. Optional: under **Settings → Environment Variables**, add `GOOGLE_BOOKS_API_KEY`, then
    redeploy.
 
-Each visitor's books live in their own browser, so everyone who opens the link has their
-own private library, and nothing is stored on the server. The free plan comfortably covers
-the searches and covers a personal library needs.
+Nothing is stored on the server. The free plan comfortably covers the searches and covers
+a personal library needs. Every push to the repository redeploys the site by itself.
 
 ### 3. As an app
 
-Opened from a hosted copy or from your own computer, Tome can be installed like an app:
+Opened from https://thetome.vercel.app (or your own computer), Tome can be installed like an app:
 in Chrome or Edge choose **Install Tome** at the foot of the page (or the install icon in
 the address bar); on an iPhone or iPad, **Share → Add to Home Screen**. It then has its
 own window and icon, and opens without a connection (searching for new books needs one).
