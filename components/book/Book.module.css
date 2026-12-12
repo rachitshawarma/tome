@@ -345,3 +345,24 @@
   font-style: italic;
   opacity: 0.8;
 }
+
+/* A photographed or downloaded cover, with the hinge shading of a real binding laid over it. */
+.coverPhoto {
+  background: #d9d2c6;
+}
+
+.coverPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.coverPhoto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0, rgba(0, 0, 0, 0.04) 2.5%, rgba(255, 255, 255, 0.08) 4%, rgba(0, 0, 0, 0) 8%);
+  pointer-events: none;
+}

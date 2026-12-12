@@ -43,7 +43,7 @@ function fontByYear(year?: number): { font: SpineFont; letterCase: LetterCase; w
   return { font: "Cormorant Garamond", letterCase: "upper", weight: 700 };
 }
 
-export function defaultSpineStyle(book: Pick<Book, "title" | "author" | "year" | "subjects">): SpineStyle {
+export function defaultSpineStyle(book: Pick<Book, "title" | "author" | "year" | "subjects" | "coverColor">): SpineStyle {
   const subjects = (book.subjects ?? []).join(" | ").toLowerCase();
   let chosen = fontByYear(book.year);
 
@@ -58,7 +58,8 @@ export function defaultSpineStyle(book: Pick<Book, "title" | "author" | "year" |
     }
   }
 
-  const background = CLOTH[hashString(book.title + "|" + book.author) % CLOTH.length];
+  // A spine usually shares its cover's colour; without a cover, pick a cloth.
+  const background = book.coverColor ?? CLOTH[hashString(book.title + "|" + book.author) % CLOTH.length];
   const preferred = luminance(background) < 0.3 ? FOIL_ON_DARK : INK_ON_LIGHT;
   const textColor = readableOn(background, preferred);
 

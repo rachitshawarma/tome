@@ -26,12 +26,30 @@ Book search uses Open Library and needs no key. To also search Google Books:
 3. APIs & Services → Credentials → **Create credentials → API key**.
 4. Copy `.env.local.example` to `.env.local` and set `GOOGLE_BOOKS_API_KEY`.
 
-The free quota is far more than one person needs. The key is only read on the server.
+The free quota is far more than one person needs. The key is only read on the server
+(`lib/server/catalog.ts`); restart `npm run dev` after adding it. Without a key, Google Books
+is simply left out. Its keyless quota is shared by everyone and is usually used up.
+
+## Adding a book
+
+Search by title, author or ISBN. Pick the work, then the printing you own so the cover
+matches; an ISBN goes straight to its printing. The cover is downloaded once and kept with
+the book, so the shelf never depends on Open Library or Google Books being up. Each book
+links back to where its details came from.
+
+You can add your own photo of the cover and of the spine. Drag the four corners onto the
+edges of the book and the photo is flattened, as if scanned; "Turn a quarter" stands a
+spine photographed lying down back upright. Your photos always win over downloaded or
+generated images, and a photographed spine keeps its real width on the shelf.
+
+Books that aren't found can be set down by hand.
 
 ## Your data
 
-Books and photos are stored in this browser only. Use **Export** (coming in phase 3) to save a
-backup file you can import elsewhere. Clearing site data in the browser deletes your library.
+Books and photos are stored in this browser only. **Export a backup** at the foot of the
+page saves one `.json` file with every book and photo in it; **Import a backup** brings it
+back, here or in another browser (books with the same id are replaced, others are kept).
+Clearing site data in the browser deletes your library, so keep a backup.
 
 ## Testing aids
 
@@ -40,6 +58,13 @@ backup file you can import elsewhere. Clearing site data in the browser deletes 
 
 ## Structure
 
+- `app/api/` — server routes: `search` (Open Library, plus Google Books with a key), `editions`
+  (the printings of a work) and `cover` (fetches a cover from those hosts only, so the browser
+  can keep a copy).
+- `lib/server/catalog.ts` — the catalogue lookups behind those routes.
+- `lib/images.ts` — cover colour, and the four-corner perspective correction for photos.
+- `lib/backup.ts` — export and import.
+- `components/add/` — the "Add a book" dialog and the photo straightener.
 - `lib/storage/` — the storage interface (`index.ts`) and its IndexedDB implementation (`dexie.ts`).
   A cloud database can implement the same interface.
 - `lib/spine/style.ts` — picks a default spine font, case and colours from a book's subjects and year.
@@ -59,7 +84,7 @@ development, and page-flip's animation loop never stops on its own; the wrapper 
 
 1. ✅ Shelves and generated spines, using sample books
 2. ✅ 3D pop-out and page turning
-3. Add a book: search, covers, photo uploads, backup export
+3. ✅ Add a book: search, covers, photo uploads, backup export
 4. Pages, prompts and autosave
 5. Spine style control and spine backgrounds from covers
 6. Similar books and playlist

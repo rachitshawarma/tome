@@ -6,7 +6,9 @@ import { getStorage } from "@/lib/storage";
 import { makeSampleBooks } from "@/lib/sample-books";
 import { useBooks } from "./useBooks";
 import { Shelf } from "./Shelf";
-import { AddBookDialog } from "./AddBookDialog";
+import { AddBookDialog } from "./add/AddBookDialog";
+import { preloadBookImages } from "./useImageUrl";
+import { exportBackup, importBackup } from "@/lib/backup";
 import type { Rect } from "@/lib/book-geometry";
 import styles from "./Library.module.css";
 import BookStage from "./book/BookStage";
@@ -31,6 +33,47 @@ function moveSpineFocus(e: KeyboardEvent<HTMLElement>) {
 export default function Library() {
   const books = useBooks();
   const [adding, setAdding] = useState(false);
+  // A fresh dialog each time, so a half-finished search doesn't linger.
+  const [addKey, setAddKey] = useState(0);
+  const closeAdd = useCallback(() => {
+    setAdding(false);
+    setAddKey((k) => k + 1);
+  }, []);
+
+  // ---- backups ----
+  const [notice, setNotice] = useState("");
+  const importInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const doExport = useCallback(async () => {
+    try {
+      const { blob, filename, books: n } = await exportBackup();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setNotice(`A backup of ${n === 1 ? "one book" : `${n} books`} is in your downloads.`);
+    } catch (e) {
+      console.error(e);
+      setNotice("The backup could not be made.");
+    }
+  }, []);
+
+  const doImport = useCallback(async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const { books: n } = await importBackup(file);
+      setNotice(n ? `${n === 1 ? "One book is" : `${n} books are`} back on the shelves.` : "That backup held no books.");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "That backup could not be read.");
+    }
+  }, []);
 
   const read = useMemo(() => books?.filter((b) => b.status === "read") ?? [], [books]);
   const toRead = useMemo(() => books?.filter((b) => b.status === "toread") ?? [], [books]);
@@ -59,7 +102,13 @@ export default function Library() {
   const [open, setOpen] = useState<{ book: Book; origin: Rect } | null>(null);
   const [dimmed, setDimmed] = useState(false);
 
-  const openBook = useCallback((book: Book) => {
+  const opening = useRef(false);
+  const openBook = useCallback(async (book: Book) => {
+    if (opening.current) return;
+    opening.current = true;
+    // The cover and spine photos are decoded first, so the book is whole from its first frame.
+    await preloadBookImages(book);
+    opening.current = false;
     const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(book.id)}"]`);
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -110,6 +159,9 @@ export default function Library() {
               <button type="button" className="quiet-link" onClick={() => addSamples()}>
                 or browse a shelf of classics first
               </button>
+              <button type="button" className="quiet-link" onClick={() => importInput.current?.click()}>
+                or bring back a backup
+              </button>
             </div>
           </div>
         )}
@@ -126,15 +178,30 @@ export default function Library() {
         )}
       </main>
 
-      {hasSamples && (
-        <footer className={styles.footer}>
-          <button type="button" className="quiet-link" onClick={removeSamples}>
-            Remove the sample books
-          </button>
-        </footer>
-      )}
+      <footer className={styles.footer}>
+        <p className={styles.notice} aria-live="polite">{notice}</p>
+        {!empty && books && (
+          <div className={styles.footerLinks}>
+            <button type="button" className="quiet-link" onClick={doExport}>Export a backup</button>
+            <button type="button" className="quiet-link" onClick={() => importInput.current?.click()}>Import a backup</button>
+            {hasSamples && (
+              <button type="button" className="quiet-link" onClick={removeSamples}>Remove the sample books</button>
+            )}
+          </div>
+        )}
+        <input
+          ref={importInput}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            doImport(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      </footer>
 
-      <AddBookDialog open={adding} onClose={() => setAdding(false)} />
+      <AddBookDialog key={addKey} open={adding} onClose={closeAdd} />
     </div>
     {open && <BookStage book={open.book} origin={open.origin} onClosing={onClosing} onClosed={onClosed} />}
     </>

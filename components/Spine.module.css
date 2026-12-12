@@ -86,3 +86,25 @@
     filter: brightness(1.12);
   }
 }
+
+/* A photographed spine: the photo fills the face, with the same soft roundness on top. */
+.photoFace {
+  padding: 0;
+  background: var(--spine-bg);
+}
+
+.photoFace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 22%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.16) 100%);
+  pointer-events: none;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  user-select: none;
+}

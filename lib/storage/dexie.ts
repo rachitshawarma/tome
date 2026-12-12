@@ -48,11 +48,16 @@ export class DexieStorage implements TomeStorage {
   }
 
   async deleteBooks(ids: string[]) {
-    await this.db.books.bulkDelete(ids);
+    // A book's photos go with it.
+    await this.db.transaction("rw", this.db.books, this.db.images, async () => {
+      const books = await this.db.books.bulkGet(ids);
+      const images = books.flatMap((b) => (b ? [b.coverImageId, b.coverPhotoId, b.spinePhotoId] : [])).filter((x): x is string => !!x);
+      await this.db.images.bulkDelete(images);
+      await this.db.books.bulkDelete(ids);
+    });
   }
 
-  async putImage(blob: Blob) {
-    const id = crypto.randomUUID();
+  async putImage(blob: Blob, id: string = crypto.randomUUID()) {
     await this.db.images.put({ id, blob });
     return id;
   }
@@ -63,5 +68,9 @@ export class DexieStorage implements TomeStorage {
 
   async deleteImage(id: string) {
     await this.db.images.delete(id);
+  }
+
+  listImages() {
+    return this.db.images.toArray();
   }
 }

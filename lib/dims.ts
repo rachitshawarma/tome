@@ -13,6 +13,12 @@ export function spineThickness(pageCount?: number): number {
   return clamp(14 + pageCount * 0.042, 20, 66);
 }
 
+/** Shelf width of a spine: a photographed spine keeps its real proportions, others follow page count. */
+export function spineWidth(book: Book, height: number, scale: number): number {
+  if (book.spinePhotoId && book.spineAspect) return Math.round(clamp(book.spineAspect * height, 12 * scale, 90 * scale));
+  return Math.round(spineThickness(book.pageCount) * scale);
+}
+
 /** Spine height as a fraction of SPINE_MAX_H. */
 export function spineHeightFactor(book: Book): number {
   const jitter = (hashString(book.id) % 13) / 100; // 0–0.12, so a shelf is not a flat wall
@@ -43,8 +49,8 @@ export function packShelves(books: Book[], containerWidth: number): PlacedSpine[
   let row: PlacedSpine[] = [];
   let used = 0;
   for (const book of books) {
-    const width = Math.round(spineThickness(book.pageCount) * scale);
     const height = Math.round(SPINE_MAX_H * scale * spineHeightFactor(book));
+    const width = spineWidth(book, height, scale);
     const add = (row.length ? SPINE_GAP : 0) + width;
     if (row.length && used + add > containerWidth) {
       rows.push(row);

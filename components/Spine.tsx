@@ -5,12 +5,15 @@ import type { Book } from "@/lib/types";
 import { applyCase, resolveSpineStyle } from "@/lib/spine/style";
 import { SPINE_FONTS } from "@/lib/spine/fonts";
 import { clamp } from "@/lib/dims";
+import { useImageUrl } from "./useImageUrl";
 import styles from "./Spine.module.css";
 
 interface FaceProps {
   book: Book;
   width: number;
   height: number;
+  /** Shows this photo instead of the book's stored one (used by the "Add a book" preview). */
+  photoUrl?: string;
 }
 
 interface Props extends FaceProps {
@@ -80,7 +83,9 @@ function useShrinkToFit(ref: React.RefObject<HTMLElement | null>, size: number, 
 }
 
 /** The spine's printed face, shared by the shelf and the 3D book. */
-export function SpineFace({ book, width, height }: FaceProps) {
+export function SpineFace({ book, width, height, photoUrl }: FaceProps) {
+  const stored = useImageUrl(photoUrl ? undefined : book.spinePhotoId);
+  const photo = photoUrl ?? stored;
   const titleRef = useRef<HTMLSpanElement>(null);
   const authorRef = useRef<HTMLSpanElement>(null);
   const style = resolveSpineStyle(book);
@@ -105,6 +110,16 @@ export function SpineFace({ book, width, height }: FaceProps) {
     "--spine-fg": style.textColor,
     "--spine-font": font.css,
   } as CSSProperties;
+
+  // The reader's own photo of the spine always wins.
+  if (photo) {
+    return (
+      <span className={`${styles.face} ${styles.photoFace}`} style={vars} aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo} alt="" draggable={false} className={styles.photo} />
+      </span>
+    );
+  }
 
   return (
     <span className={styles.face} style={vars} aria-hidden>

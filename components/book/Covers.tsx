@@ -6,10 +6,33 @@ import { applyCase, resolveSpineStyle } from "@/lib/spine/style";
 import { SPINE_FONTS } from "@/lib/spine/fonts";
 import { clamp } from "@/lib/dims";
 import { shade } from "@/lib/book-geometry";
+import { coverImageOf, useImageUrl } from "../useImageUrl";
 import styles from "./Book.module.css";
 
-/** A cloth-bound cover set in the book's spine style. Photographed covers replace it in phase 3. */
-export function FrontCover({ book, width, height }: { book: Book; width: number; height: number }) {
+interface CoverProps {
+  book: Book;
+  width: number;
+  height: number;
+  /** Shows this image instead of the book's stored one (used by the "Add a book" preview). */
+  imageUrl?: string;
+}
+
+/** The reader's photo, else the downloaded cover, else a cloth binding set in the spine style. */
+export function FrontCover({ book, width, height, imageUrl }: CoverProps) {
+  const stored = useImageUrl(imageUrl ? undefined : coverImageOf(book));
+  const src = imageUrl ?? stored;
+  if (src) {
+    return (
+      <div className={`${styles.cover} ${styles.coverPhoto}`} style={{ width, height }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" draggable={false} />
+      </div>
+    );
+  }
+  return <ClothCover book={book} width={width} height={height} />;
+}
+
+function ClothCover({ book, width, height }: CoverProps) {
   const style = resolveSpineStyle(book);
   const font = SPINE_FONTS[style.font];
   const upper = style.letterCase === "upper";
@@ -50,7 +73,7 @@ export function FrontCover({ book, width, height }: { book: Book; width: number;
 }
 
 export function backColor(book: Book): string {
-  return shade(resolveSpineStyle(book).background, 0.12);
+  return shade(book.coverColor ?? resolveSpineStyle(book).background, 0.12);
 }
 
 export function BackCover({ book, width, height }: { book: Book; width: number; height: number }) {

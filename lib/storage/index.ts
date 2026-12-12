@@ -12,9 +12,12 @@ export interface TomeStorage {
   saveBook(book: Book): Promise<void>;
   saveBooks(books: Book[]): Promise<void>;
   deleteBooks(ids: string[]): Promise<void>;
-  putImage(blob: Blob): Promise<string>;
+  /** Stores an image and returns its id (a new one unless `id` is given). */
+  putImage(blob: Blob, id?: string): Promise<string>;
   getImage(id: string): Promise<Blob | undefined>;
   deleteImage(id: string): Promise<void>;
+  /** Every stored image, for backups. */
+  listImages(): Promise<{ id: string; blob: Blob }[]>;
 }
 
 let instance: TomeStorage | null = null;

@@ -53,6 +53,8 @@
 }
 
 .field input {
+  width: 100%;
+  min-width: 0;
   font: inherit;
   font-size: 18px;
   padding: 4px 0 6px;
