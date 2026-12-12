@@ -1,0 +1,4 @@
+# Starters must keep their own line endings, whichever system the download passes through.
+*.sh text eol=lf
+*.command text eol=lf
+*.bat text eol=crlf
