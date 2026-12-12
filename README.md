@@ -56,6 +56,28 @@ page you leave empty can be removed. Lines kept each get their own quotation, wi
 optional page or chapter. Pictures sit two to a page with a caption, and are kept inside
 the book (resized to a sensible size).
 
+## The bookcase
+
+Books stand in walnut bookcases (the To-read books in a paler oak one). Shelves fill left to
+right and a new shelf begins when one is full; a case holds five shelves, and a larger
+library continues in another case below. Everything re-flows when the window is resized.
+The wood grain is drawn by the browser, so no images are downloaded for it.
+
+## Changing a book
+
+Open a book and choose **Details & spine** (top right):
+
+- **Spine lettering:** any of the 15 fonts, capitals / as written / lower case, and bold
+  where the font has one.
+- **Spine and lettering colours:** colours taken from the cover, cloth colours, or any
+  colour. Picking a spine colour keeps the lettering readable; if you choose lettering that
+  won't read, it says so and offers a readable colour. "Go back to the automatic style"
+  undoes all of it.
+- **Your photos:** add, straighten again or remove your own photo of the cover or spine.
+- **Details:** title, author, year, pages, subjects, and whether it's read or to read.
+- **Take this book off the shelf:** removes it with everything written in it. An "Undo"
+  line stays for a few seconds at the foot of the window.
+
 ## Your data
 
 Books and photos are stored in this browser only. **Export a backup** at the foot of the
@@ -100,5 +122,5 @@ development, and page-flip's animation loop never stops on its own; the wrapper 
 2. ✅ 3D pop-out and page turning
 3. ✅ Add a book: search, covers, photo uploads, backup export
 4. ✅ Pages, prompts and autosave
-5. Spine style control and spine backgrounds from covers
+5. ✅ Spine style control, changing a book, wooden bookcases (spine backgrounds from covers were skipped)
 6. Similar books and playlist

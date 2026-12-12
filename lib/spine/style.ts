@@ -2,14 +2,14 @@ import type { Book, LetterCase, SpineFont, SpineStyle } from "../types";
 import { hashString, luminance, readableOn } from "../color";
 
 /** Muted bookcloth colours. Books are allowed colour; the rest of the site is not. */
-const CLOTH = [
+export const CLOTH = [
   "#2E4A3F", "#6B2B2B", "#1F3A5F", "#C9A66B", "#3D3B4F", "#8A5A44",
   "#D8CFC0", "#4A5D3A", "#7A3E5D", "#B4553C", "#22303C", "#E3D5B8",
   "#5C6E7E", "#2B2826", "#A8442E", "#3F5E5A",
 ];
 /** Foil-like lettering colours, tried before falling back to paper or ink. */
-const FOIL_ON_DARK = "#E6D3A3";
-const INK_ON_LIGHT = "#2A2520";
+export const FOIL_ON_DARK = "#E6D3A3";
+export const INK_ON_LIGHT = "#2A2520";
 
 interface Rule {
   match: string[];

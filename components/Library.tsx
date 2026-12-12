@@ -76,8 +76,52 @@ export default function Library() {
     }
   }, []);
 
-  const read = useMemo(() => books?.filter((b) => b.status === "read") ?? [], [books]);
-  const toRead = useMemo(() => books?.filter((b) => b.status === "toread") ?? [], [books]);
+  const [open, setOpen] = useState<{ book: Book; origin: Rect; notes: BookNotes } | null>(null);
+  const [dimmed, setDimmed] = useState(false);
+
+  // ---- removing, with a few seconds to undo ----
+  const [removed, setRemoved] = useState<Book | null>(null);
+  const removedRef = useRef<Book | null>(null);
+  const finishRemoval = useCallback(async () => {
+    const b = removedRef.current;
+    if (!b) return;
+    removedRef.current = null;
+    setRemoved(null);
+    await (await getStorage()).deleteBooks([b.id]);
+    forgetNotes([b.id]);
+  }, []);
+  const removeBook = useCallback(
+    (book: Book) => {
+      if (removedRef.current) finishRemoval();
+      removedRef.current = book;
+      setRemoved(book);
+      setOpen(null);
+      setDimmed(false);
+      setNotice("");
+    },
+    [finishRemoval],
+  );
+  const undoRemoval = useCallback(() => {
+    const id = removedRef.current?.id;
+    removedRef.current = null;
+    setRemoved(null);
+    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(id)}"]`)?.focus());
+  }, []);
+  useEffect(() => {
+    if (!removed) return;
+    const t = setTimeout(finishRemoval, 8000);
+    return () => clearTimeout(t);
+  }, [removed, finishRemoval]);
+  // Leaving the page completes the removal.
+  useEffect(() => {
+    const on = () => void finishRemoval();
+    window.addEventListener("pagehide", on);
+    return () => window.removeEventListener("pagehide", on);
+  }, [finishRemoval]);
+
+  const shown = useMemo(() => books?.filter((b) => b.id !== removed?.id), [books, removed]);
+  const read = useMemo(() => shown?.filter((b) => b.status === "read") ?? [], [shown]);
+  const toRead = useMemo(() => shown?.filter((b) => b.status === "toread") ?? [], [shown]);
   const hasSamples = books?.some((b) => b.sample) ?? false;
 
   const addSamples = useCallback(async (copies = 1) => {
@@ -102,8 +146,6 @@ export default function Library() {
     }
   }, [books, addSamples]);
 
-  const [open, setOpen] = useState<{ book: Book; origin: Rect; notes: BookNotes } | null>(null);
-  const [dimmed, setDimmed] = useState(false);
 
   const opening = useRef(false);
   const openBook = useCallback(async (book: Book) => {
@@ -134,7 +176,9 @@ export default function Library() {
     refocusId.current = null;
   }, [open]);
 
-  const empty = books !== undefined && books.length === 0;
+  const empty = shown !== undefined && shown.length === 0 && !removed;
+  // The open book follows any change saved from its details panel.
+  const openBook_ = open ? (books?.find((b) => b.id === open.book.id) ?? open.book) : null;
 
   return (
     <>
@@ -207,7 +251,24 @@ export default function Library() {
 
       <AddBookDialog key={addKey} open={adding} onClose={closeAdd} />
     </div>
-    {open && <BookStage book={open.book} initialNotes={open.notes} origin={open.origin} onClosing={onClosing} onClosed={onClosed} />}
+    <p className={`${styles.undo} ${removed ? styles.undoShown : ""}`} aria-live="polite">
+      {removed && (
+        <>
+          <i>{removed.title}</i> is off the shelf.{" "}
+          <button type="button" className="quiet-link" onClick={undoRemoval}>Undo</button>
+        </>
+      )}
+    </p>
+    {open && openBook_ && (
+      <BookStage
+        book={openBook_}
+        initialNotes={open.notes}
+        origin={open.origin}
+        onClosing={onClosing}
+        onClosed={onClosed}
+        onRemove={removeBook}
+      />
+    )}
     </>
   );
 }

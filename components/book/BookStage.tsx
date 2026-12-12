@@ -7,6 +7,7 @@ import type { Book, BookNotes, NotePage } from "@/lib/types";
 import { emptyPage, rememberNotes, storeNotes } from "@/lib/notes";
 import { getStorage } from "@/lib/storage";
 import { shrinkPhoto } from "@/lib/images";
+import { BookDetails } from "./BookDetails";
 import { NotesProvider, type NotesApi } from "./Writing";
 import { clamp } from "@/lib/dims";
 import { DEFAULT_ASPECT, FLIGHT_TIMES, flightKeyframes, stageLayout, type Rect } from "@/lib/book-geometry";
@@ -34,6 +35,8 @@ interface Props {
   /** The shelf can start to return as the book flies back. */
   onClosing: () => void;
   onClosed: () => void;
+  /** Take the book off the shelf (the library offers Undo). */
+  onRemove: (book: Book) => void;
 }
 
 function useViewport() {
@@ -56,7 +59,10 @@ function useViewport() {
 /** Writing is kept a moment after the last keystroke, and at once when the book closes. */
 const SAVE_DELAY_MS = 600;
 
-export default function BookStage({ book, initialNotes, origin, onClosing, onClosed }: Props) {
+export default function BookStage({ book, initialNotes, origin, onClosing, onClosed, onRemove }: Props) {
+  const [details, setDetails] = useState(false);
+  const detailsRef = useRef(false);
+  detailsRef.current = details;
   const reduced = useReducedMotion() ?? false;
   const vp = useViewport();
   const { W, H, portrait, cy } = stageLayout(vp.w, vp.h, book.coverAspect ?? DEFAULT_ASPECT);
@@ -277,6 +283,8 @@ export default function BookStage({ book, initialNotes, origin, onClosing, onClo
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The details panel handles its own keys.
+      if (detailsRef.current) return;
       if (e.key === "Escape") {
         e.preventDefault();
         requestClose();
@@ -366,13 +374,33 @@ export default function BookStage({ book, initialNotes, origin, onClosing, onClo
         </button>
       </nav>
 
-      <button
-        type="button"
-        className={`quiet-link ${styles.close} ${phase === "flying-out" || phase === "fading-out" ? styles.closeGone : ""}`}
-        onClick={requestClose}
-      >
-        Return to shelf
-      </button>
+      <div className={`${styles.close} ${phase === "flying-out" || phase === "fading-out" ? styles.closeGone : ""}`}>
+        <button
+          type="button"
+          className={`quiet-link ${settled ? "" : styles.notYet}`}
+          onClick={() => setDetails(true)}
+          tabIndex={settled ? 0 : -1}
+        >
+          Details &amp; spine
+        </button>
+        <button type="button" className="quiet-link" onClick={requestClose}>
+          Return to shelf
+        </button>
+      </div>
+
+      {details && (
+        <BookDetails
+          book={book}
+          onClose={() => {
+            setDetails(false);
+            stageRef.current?.focus({ preventScroll: true });
+          }}
+          onRemove={() => {
+            setDetails(false);
+            onRemove(book);
+          }}
+        />
+      )}
     </div>
   );
 }

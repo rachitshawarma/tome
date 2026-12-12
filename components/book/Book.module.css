@@ -50,7 +50,15 @@
   position: absolute;
   top: clamp(16px, 4vw, 36px);
   right: clamp(20px, 5vw, 56px);
+  display: flex;
+  gap: clamp(18px, 3vw, 32px);
   transition: opacity 400ms ease, color 400ms ease;
+}
+
+.notYet {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
 }
 
 .closeGone {

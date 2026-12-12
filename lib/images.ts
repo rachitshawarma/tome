@@ -189,3 +189,37 @@ export async function shrinkPhoto(blob: Blob, maxLong = 1600): Promise<{ blob: B
     bmp.close();
   }
 }
+
+/** A few distinct colours from an image, most common first, for choosing spine colours. */
+export async function paletteOf(blob: Blob, count = 6): Promise<string[]> {
+  const bmp = await loadBitmap(blob, 200);
+  try {
+    const w = 40;
+    const h = Math.max(8, Math.round((40 * bmp.height) / bmp.width));
+    const c = canvas(w, h);
+    const ctx = c.getContext("2d", { willReadFrequently: true })!;
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, 0, w, h);
+    const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
+    for (let i = 0; i < data.length; i += 4) {
+      const key = ((data[i] >> 5) << 6) | ((data[i + 1] >> 5) << 3) | (data[i + 2] >> 5);
+      const b = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+      b.n++;
+      b.r += data[i];
+      b.g += data[i + 1];
+      b.b += data[i + 2];
+      buckets.set(key, b);
+    }
+    const out: [number, number, number][] = [];
+    for (const b of [...buckets.values()].sort((x, y) => y.n - x.n)) {
+      const rgb: [number, number, number] = [b.r / b.n, b.g / b.n, b.b / b.n];
+      // Skip colours too close to one already chosen.
+      if (out.some((o) => Math.hypot(o[0] - rgb[0], o[1] - rgb[1], o[2] - rgb[2]) < 48)) continue;
+      out.push(rgb);
+      if (out.length >= count) break;
+    }
+    return out.map(([r, g, b]) => hex(r, g, b));
+  } finally {
+    bmp.close();
+  }
+}

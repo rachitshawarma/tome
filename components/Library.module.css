@@ -103,3 +103,32 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* After a book is taken off the shelf: a quiet line at the foot of the window, with Undo. */
+.undo {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(16px, 4vh, 32px);
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: calc(100vw - 32px);
+  padding: 10px 20px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: 0 6px 20px -10px rgba(32, 29, 25, 0.35);
+  font-size: 17px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 500ms ease;
+  z-index: 40;
+}
+
+.undo:empty {
+  visibility: hidden;
+}
+
+.undoShown {
+  opacity: 1;
+  pointer-events: auto;
+}
