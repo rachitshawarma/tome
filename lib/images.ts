@@ -80,59 +80,11 @@ export function dominantColor(img: CanvasImageSource & { width: number; height: 
   return best.n ? hex(best.r, best.g, best.b) : "#7A6A58";
 }
 
-/** Average colour of a vertical band of the image centred at `pos` (0 = left edge, 1 = right). */
-export function stripColor(img: CanvasImageSource & { width: number; height: number }, pos: number, band = 0.08): string {
-  const w = 60;
-  const h = Math.max(8, Math.round((60 * img.height) / img.width));
-  const c = canvas(w, h);
-  const ctx = c.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(img, 0, 0, w, h);
-  const half = Math.max(1, Math.round((band * w) / 2));
-  const mid = Math.round(Math.min(1, Math.max(0, pos)) * (w - 1));
-  const x0 = Math.max(0, Math.min(w - 2 * half, mid - half));
-  const { data } = ctx.getImageData(x0, 0, 2 * half, h);
-  let r = 0, g = 0, b = 0;
-  const n = data.length / 4;
-  for (let i = 0; i < data.length; i += 4) {
-    r += data[i];
-    g += data[i + 1];
-    b += data[i + 2];
-  }
-  return hex(r / n, g / n, b / n);
-}
-
-/** Up to `count` clearly different colours from an image, most common first. */
-export function palette(img: CanvasImageSource & { width: number; height: number }, count = 5): string[] {
-  const w = 48;
-  const h = Math.max(8, Math.round((48 * img.height) / img.width));
-  const c = canvas(w, h);
-  const ctx = c.getContext("2d", { willReadFrequently: true })!;
-  ctx.drawImage(img, 0, 0, w, h);
-  const { data } = ctx.getImageData(0, 0, w, h);
-  const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
-  for (let i = 0; i < data.length; i += 4) {
-    const key = ((data[i] >> 5) << 6) | ((data[i + 1] >> 5) << 3) | (data[i + 2] >> 5);
-    const bk = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
-    bk.n++;
-    bk.r += data[i];
-    bk.g += data[i + 1];
-    bk.b += data[i + 2];
-    buckets.set(key, bk);
-  }
-  const ranked = [...buckets.values()].sort((a, b) => b.n - a.n).map((b) => [b.r / b.n, b.g / b.n, b.b / b.n]);
-  const out: number[][] = [];
-  for (const c of ranked) {
-    if (out.every((o) => Math.hypot(o[0] - c[0], o[1] - c[1], o[2] - c[2]) > 60)) out.push(c);
-    if (out.length >= count) break;
-  }
-  return out.map(([r, g, b]) => hex(r, g, b));
-}
-
-/** Facts about a cover that the book keeps: its proportions, main colour and left-edge colour. */
-export async function describeImage(blob: Blob): Promise<{ aspect: number; color: string; edge: string }> {
+/** Facts about a stored image that the book keeps: its proportions and main colour. */
+export async function describeImage(blob: Blob): Promise<{ aspect: number; color: string }> {
   const bmp = await loadBitmap(blob, 400);
   try {
-    return { aspect: bmp.width / bmp.height, color: dominantColor(bmp), edge: stripColor(bmp, 0.03) };
+    return { aspect: bmp.width / bmp.height, color: dominantColor(bmp) };
   } finally {
     bmp.close();
   }

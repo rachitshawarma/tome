@@ -10,7 +10,6 @@ import { AddBookDialog } from "./add/AddBookDialog";
 import { preloadBookImages } from "./useImageUrl";
 import { exportBackup, importBackup } from "@/lib/backup";
 import { forgetNotes, loadNotes } from "@/lib/notes";
-import { describeImage } from "@/lib/images";
 import type { Rect } from "@/lib/book-geometry";
 import styles from "./Library.module.css";
 import BookStage from "./book/BookStage";
@@ -135,39 +134,6 @@ export default function Library() {
     refocusId.current = null;
   }, [open]);
 
-  // Books added before spines took their art from the cover lack the cover's edge colour:
-  // work it out once, quietly, one book at a time.
-  const backfilled = useRef(new Set<string>());
-  useEffect(() => {
-    const todo = books?.filter((b) => (b.coverPhotoId || b.coverImageId) && !b.coverEdgeColor && !backfilled.current.has(b.id));
-    if (!todo?.length) return;
-    let cancelled = false;
-    (async () => {
-      const s = await getStorage();
-      for (const b of todo) {
-        if (cancelled) return;
-        backfilled.current.add(b.id);
-        const blob = await s.getImage((b.coverPhotoId ?? b.coverImageId)!);
-        if (!blob) continue;
-        const { edge, color } = await describeImage(blob).catch(() => ({ edge: undefined, color: undefined }));
-        const fresh = await s.getBook(b.id);
-        if (fresh && edge) await s.saveBook({ ...fresh, coverEdgeColor: edge, coverColor: fresh.coverColor ?? color });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [books]);
-
-  // The open book follows edits made while it is open; if it is removed, the stage closes.
-  const liveOpen = open && books ? books.find((b) => b.id === open.book.id) : undefined;
-  useEffect(() => {
-    if (open && books && !liveOpen) {
-      setOpen(null);
-      setDimmed(false);
-    }
-  }, [open, books, liveOpen]);
-
   const empty = books !== undefined && books.length === 0;
 
   return (
@@ -241,7 +207,7 @@ export default function Library() {
 
       <AddBookDialog key={addKey} open={adding} onClose={closeAdd} />
     </div>
-    {open && <BookStage book={liveOpen ?? open.book} initialNotes={open.notes} origin={open.origin} onClosing={onClosing} onClosed={onClosed} />}
+    {open && <BookStage book={open.book} initialNotes={open.notes} origin={open.origin} onClosing={onClosing} onClosed={onClosed} />}
     </>
   );
 }
