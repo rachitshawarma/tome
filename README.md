@@ -12,7 +12,8 @@ iTunes Search API), plus Google Books if you choose to add a free key.
 
 1. Install **Node.js** (free) from https://nodejs.org: the "LTS" version, with the default
    choices. You only do this once.
-2. Download Tome and unzip it anywhere (for example into Documents).
+2. Download Tome from https://github.com/rachitshawarma/tome (green **Code** button →
+   **Download ZIP**) and unzip it anywhere, for example into Documents.
 3. Double-click:
    - **Windows:** `Start Tome` (it may be shown as `Start Tome.bat`). If Windows warns
      about an unrecognised app, choose *More info → Run anyway*.
