@@ -1,30 +1,20 @@
 "use client";
 
 import type { ReactElement, ReactNode } from "react";
-import type { Book } from "@/lib/types";
+import type { Book, BookNotes } from "@/lib/types";
 import { BackCover, FrontCover } from "./Covers";
+import { WritingPage } from "./Writing";
 import styles from "./Book.module.css";
-
-export interface Section {
-  id: "why" | "lines" | "review" | "pictures" | "changed";
-  title: string;
-  prompts: string[];
-}
-
-/** The writing pages, in order. Each becomes editable in phase 4. */
-export const SECTIONS: Section[] = [
-  { id: "why", title: "Why I picked it up", prompts: ["Who or what led you to it?", "Where were you when you read this?"] },
-  { id: "lines", title: "Lines I kept", prompts: ["Which line did you read twice?"] },
-  { id: "review", title: "My review", prompts: ["What would you tell a friend about it?", "Who would you give it to?"] },
-  { id: "pictures", title: "Pictures", prompts: ["Where you read it, a ticket, a pressed leaf."] },
-  { id: "changed", title: "What changed in me", prompts: ["What do you do differently now?"] },
-];
 
 type Side = "left" | "right";
 
-function Leaf({ side, hard, kind, children, folio }: { side: Side; hard?: boolean; kind?: string; children?: ReactNode; folio?: number }) {
+function Leaf({ side, hard, kind, children, folio, id }: { side: Side; hard?: boolean; kind?: string; children?: ReactNode; folio?: number; id?: string }) {
   return (
-    <div className={`tome-page ${styles.page} ${styles[side]} ${kind ? styles[kind] : ""}`} data-density={hard ? "hard" : "soft"}>
+    <div
+      className={`tome-page ${styles.page} ${styles[side]} ${kind ? styles[kind] : ""}`}
+      data-density={hard ? "hard" : "soft"}
+      data-leaf={id}
+    >
       <div className={styles.pageInner}>
         {children}
         {folio !== undefined && <div className={styles.folio}>{folio}</div>}
@@ -53,36 +43,13 @@ function TitlePage({ book }: { book: Book }) {
   );
 }
 
-function SectionPage({ section, numeral }: { section: Section; numeral: string }) {
-  return (
-    <div className={styles.section}>
-      <p className={styles.numeral}>{numeral}</p>
-      <h3 className={styles.sectionTitle}>{section.title}</h3>
-      <div className={styles.prompts}>
-        {section.prompts.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
-      </div>
-      {section.id === "pictures" ? (
-        <div className={styles.frames} aria-hidden>
-          <span />
-          <span />
-        </div>
-      ) : (
-        <div className={styles.ruled} aria-hidden />
-      )}
-    </div>
-  );
-}
-
-const NUMERALS = ["I", "II", "III", "IV", "V"];
-
 /**
- * Every leaf of the book, cover to cover. The count is even so the back cover
- * lands on its own: [cover] [ex libris | title] [why | lines] [review | pictures]
- * [changed | fin] [kindred | playlist] [endpaper | endpaper] [back].
+ * Every leaf of the book, cover to cover:
+ * [cover] [ex libris | title] [writing pages…] [ | fin] [kindred | playlist] [endpaper | endpaper] [back].
+ * In a spread the "fin" page must fall on the right, so the next turn reveals kindred
+ * books and music together; a blank leaf is slipped in when the writing pages end on a right page.
  */
-export function buildPages(book: Book, W: number, H: number, portrait: boolean): ReactElement[] {
+export function buildPages(book: Book, notes: BookNotes, W: number, H: number, portrait: boolean): ReactElement[] {
   const side = (i: number): Side => (portrait || i % 2 === 0 ? "right" : "left");
   let folio = 0;
   const leaves: ReactElement[] = [];
@@ -106,13 +73,16 @@ export function buildPages(book: Book, W: number, H: number, portrait: boolean):
       <TitlePage book={book} />
     </Leaf>
   ));
-  SECTIONS.forEach((s, n) =>
+  for (const page of notes.pages) {
     push((i) => (
-      <Leaf key={s.id} side={side(i)} folio={++folio}>
-        <SectionPage section={s} numeral={NUMERALS[n]} />
+      <Leaf key={page.id} id={page.id} side={side(i)} folio={++folio}>
+        <WritingPage pageId={page.id} />
       </Leaf>
-    )),
-  );
+    ));
+  }
+  if (leaves.length % 2 === 1) {
+    push((i) => <Leaf key="blank" side={side(i)} />);
+  }
   push((i) => (
     <Leaf key="fin" side={side(i)}>
       <div className={styles.fin}>

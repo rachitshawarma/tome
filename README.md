@@ -44,10 +44,22 @@ generated images, and a photographed spine keeps its real width on the shelf.
 
 Books that aren't found can be set down by hand.
 
+## Writing in a book
+
+Open a book and turn past the title page. Each section has a page with a gentle prompt:
+why you picked it up, the lines you kept, your review, pictures, and what changed in you.
+Every field is optional and saves itself as you write (and at once when you close the book
+or leave the page). An empty page still looks finished.
+
+When a page fills up, "Continue on a new page" adds another for the same section; an added
+page you leave empty can be removed. Lines kept each get their own quotation, with an
+optional page or chapter. Pictures sit two to a page with a caption, and are kept inside
+the book (resized to a sensible size).
+
 ## Your data
 
 Books and photos are stored in this browser only. **Export a backup** at the foot of the
-page saves one `.json` file with every book and photo in it; **Import a backup** brings it
+page saves one `.json` file with every book, everything you wrote and every photo in it; **Import a backup** brings it
 back, here or in another browser (books with the same id are replaced, others are kept).
 Clearing site data in the browser deletes your library, so keep a backup.
 
@@ -65,6 +77,8 @@ Clearing site data in the browser deletes your library, so keep a backup.
 - `lib/images.ts` — cover colour, and the four-corner perspective correction for photos.
 - `lib/backup.ts` — export and import.
 - `components/add/` — the "Add a book" dialog and the photo straightener.
+- `lib/notes.ts` — the sections and their prompts, and loading and saving what you write.
+- `components/book/Writing.tsx` — the writing pages.
 - `lib/storage/` — the storage interface (`index.ts`) and its IndexedDB implementation (`dexie.ts`).
   A cloud database can implement the same interface.
 - `lib/spine/style.ts` — picks a default spine font, case and colours from a book's subjects and year.
@@ -85,6 +99,6 @@ development, and page-flip's animation loop never stops on its own; the wrapper 
 1. ✅ Shelves and generated spines, using sample books
 2. ✅ 3D pop-out and page turning
 3. ✅ Add a book: search, covers, photo uploads, backup export
-4. Pages, prompts and autosave
+4. ✅ Pages, prompts and autosave
 5. Spine style control and spine backgrounds from covers
 6. Similar books and playlist

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { Book } from "@/lib/types";
+import type { Book, BookNotes } from "@/lib/types";
 import { getStorage } from "@/lib/storage";
 import { makeSampleBooks } from "@/lib/sample-books";
 import { useBooks } from "./useBooks";
@@ -9,6 +9,7 @@ import { Shelf } from "./Shelf";
 import { AddBookDialog } from "./add/AddBookDialog";
 import { preloadBookImages } from "./useImageUrl";
 import { exportBackup, importBackup } from "@/lib/backup";
+import { forgetNotes, loadNotes } from "@/lib/notes";
 import type { Rect } from "@/lib/book-geometry";
 import styles from "./Library.module.css";
 import BookStage from "./book/BookStage";
@@ -85,7 +86,9 @@ export default function Library() {
 
   const removeSamples = useCallback(async () => {
     if (!books) return;
-    await (await getStorage()).deleteBooks(books.filter((b) => b.sample).map((b) => b.id));
+    const ids = books.filter((b) => b.sample).map((b) => b.id);
+    await (await getStorage()).deleteBooks(ids);
+    forgetNotes(ids);
   }, [books]);
 
   // Testing aid: visit /?stress=100 to fill the shelves with ~100 books.
@@ -99,7 +102,7 @@ export default function Library() {
     }
   }, [books, addSamples]);
 
-  const [open, setOpen] = useState<{ book: Book; origin: Rect } | null>(null);
+  const [open, setOpen] = useState<{ book: Book; origin: Rect; notes: BookNotes } | null>(null);
   const [dimmed, setDimmed] = useState(false);
 
   const opening = useRef(false);
@@ -107,12 +110,13 @@ export default function Library() {
     if (opening.current) return;
     opening.current = true;
     // The cover and spine photos are decoded first, so the book is whole from its first frame.
-    await preloadBookImages(book);
+    // Notes too: the number of pages has to be known before the book is built.
+    const [notes] = await Promise.all([loadNotes(book.id), preloadBookImages(book)]);
     opening.current = false;
     const el = document.querySelector<HTMLElement>(`[data-spine="${CSS.escape(book.id)}"]`);
     if (!el) return;
     const r = el.getBoundingClientRect();
-    setOpen({ book, origin: { left: r.left, top: r.top, width: r.width, height: r.height } });
+    setOpen({ book, notes, origin: { left: r.left, top: r.top, width: r.width, height: r.height } });
     setDimmed(true);
   }, []);
 
@@ -203,7 +207,7 @@ export default function Library() {
 
       <AddBookDialog key={addKey} open={adding} onClose={closeAdd} />
     </div>
-    {open && <BookStage book={open.book} origin={open.origin} onClosing={onClosing} onClosed={onClosed} />}
+    {open && <BookStage book={open.book} initialNotes={open.notes} origin={open.origin} onClosing={onClosing} onClosed={onClosed} />}
     </>
   );
 }

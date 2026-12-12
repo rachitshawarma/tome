@@ -1,4 +1,5 @@
-import type { Book } from "./types";
+import type { Book, BookNotes } from "./types";
+import { forgetNotes, normalizeNotes } from "./notes";
 import { getStorage } from "./storage";
 
 /**
@@ -7,9 +8,11 @@ import { getStorage } from "./storage";
  */
 interface BackupFile {
   app: "tome";
-  version: 1;
+  /** 1 had no notes; 2 adds them. */
+  version: 1 | 2;
   exportedAt: string;
   books: Book[];
+  notes?: BookNotes[];
   images: { id: string; type: string; data: string }[];
 }
 
@@ -31,14 +34,22 @@ function base64ToBlob(data: string, type: string): Blob {
 
 export async function exportBackup(): Promise<{ blob: Blob; filename: string; books: number }> {
   const s = await getStorage();
-  const [books, images] = await Promise.all([s.listBooks(), s.listImages()]);
-  // Only photos that a book still uses.
-  const used = new Set(books.flatMap((b) => [b.coverImageId, b.coverPhotoId, b.spinePhotoId]).filter(Boolean));
+  const [books, images, allNotes] = await Promise.all([s.listBooks(), s.listImages(), s.listNotes()]);
+  const ids = new Set(books.map((b) => b.id));
+  const notes = allNotes.filter((n) => ids.has(n.bookId));
+  // Only photos that a book or its pages still use.
+  const used = new Set(
+    [
+      ...books.flatMap((b) => [b.coverImageId, b.coverPhotoId, b.spinePhotoId]),
+      ...notes.flatMap((n) => n.pages.flatMap((p) => p.pictures?.map((x) => x.imageId) ?? [])),
+    ].filter(Boolean),
+  );
   const file: BackupFile = {
     app: "tome",
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     books,
+    notes,
     images: await Promise.all(
       images.filter((i) => used.has(i.id)).map(async (i) => ({ id: i.id, type: i.blob.type || "image/jpeg", data: await blobToBase64(i.blob) })),
     ),
@@ -84,7 +95,7 @@ export async function importBackup(file: File): Promise<{ books: number; images:
     throw new Error("That file isn't a Tome backup.");
   }
   if (data?.app !== "tome" || !Array.isArray(data.books)) throw new Error("That file isn't a Tome backup.");
-  if (data.version !== 1) throw new Error("That backup comes from a newer version of Tome.");
+  if (data.version !== 1 && data.version !== 2) throw new Error("That backup comes from a newer version of Tome.");
 
   const books = data.books.map(cleanBook).filter((b): b is Book => !!b);
   const s = await getStorage();
@@ -96,5 +107,14 @@ export async function importBackup(file: File): Promise<{ books: number; images:
   }
   // Books with the same id are replaced by the backup's copy; everything else is kept.
   await s.saveBooks(books);
+  const ids = new Set(books.map((b) => b.id));
+  for (const raw of Array.isArray(data.notes) ? data.notes : []) {
+    if (!raw || !isStr(raw.bookId) || !ids.has(raw.bookId) || !Array.isArray(raw.pages)) continue;
+    const pages = raw.pages.filter(
+      (p) => p && isStr(p.id) && ["why", "lines", "review", "pictures", "changed"].includes(p.section),
+    );
+    await s.saveNotes(normalizeNotes(raw.bookId, { ...raw, pages }));
+  }
+  forgetNotes([...ids]);
   return { books: books.length, images };
 }

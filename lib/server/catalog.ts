@@ -221,6 +221,26 @@ async function searchGoogle(q: string, key: string): Promise<CatalogWork[]> {
 
 // ---- both together ----
 
+const STOPWORDS = new Set(["the", "a", "an", "and", "of", "in", "on", "to", "for", "by", "with", "at", "from", "is"]);
+const words = (s: string) =>
+  s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w && !STOPWORDS.has(w));
+
+/** Same book if the main title (before any subtitle) and the author's surname agree. */
+function sameBookKey(w: CatalogWork): string {
+  const main = words(w.title.split(/[:(]/)[0]).join(" ");
+  const surname = words(w.author).at(-1) ?? "";
+  return `${main}|${surname}`;
+}
+
+/** Most of the searched words should appear in the title or author. */
+function matchesQuery(w: CatalogWork, q: string): boolean {
+  const want = [...new Set(words(q))];
+  if (!want.length) return true;
+  const have = new Set(words(`${w.title} ${w.author}`));
+  const hits = want.filter((x) => have.has(x)).length;
+  return hits / want.length >= 0.6;
+}
+
 export async function searchCatalog(q: string): Promise<SearchResponse> {
   const key = process.env.GOOGLE_BOOKS_API_KEY?.trim();
   return cached(`q:${key ? "g" : ""}:${q.toLowerCase()}`, async () => {
@@ -232,9 +252,10 @@ export async function searchCatalog(q: string): Promise<SearchResponse> {
     if (gb.status === "rejected") console.warn("Tome: Google Books search failed:", gb.reason);
     const olResults = ol.status === "fulfilled" ? ol.value : [];
     const gbResults = gb.status === "fulfilled" ? gb.value ?? [] : [];
-    // Interleave a few Google hits after the first Open Library ones, without repeating a book.
-    const seen = new Set(olResults.map((w) => `${w.title.toLowerCase()}|${w.author.toLowerCase()}`));
-    const extra = gbResults.filter((w) => !seen.has(`${w.title.toLowerCase()}|${w.author.toLowerCase()}`));
+    // Interleave a few Google hits after the first Open Library ones, leaving out books
+    // already listed and the loosely related ones Google tends to pad its results with.
+    const seen = new Set(olResults.map(sameBookKey));
+    const extra = gbResults.filter((w) => !seen.has(sameBookKey(w)) && (asIsbn(q) || matchesQuery(w, q)));
     return {
       results: [...olResults.slice(0, 6), ...extra.slice(0, 6), ...olResults.slice(6)].slice(0, 18),
       sources: {

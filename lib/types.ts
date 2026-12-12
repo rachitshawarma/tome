@@ -60,3 +60,37 @@ export interface BookSource {
   name: "Open Library" | "Google Books";
   url: string;
 }
+
+export type SectionId = "why" | "lines" | "review" | "pictures" | "changed";
+
+export interface Quote {
+  id: string;
+  text: string;
+  /** Page or chapter, if the reader notes it. */
+  where?: string;
+}
+
+export interface PictureNote {
+  id: string;
+  imageId: string;
+  caption?: string;
+}
+
+/** One writing page. A section starts with one page and grows when the reader adds more. */
+export interface NotePage {
+  id: string;
+  section: SectionId;
+  /** "Why I picked it up", "My review", "What changed in me". */
+  text?: string;
+  /** "Lines I kept". */
+  quotes?: Quote[];
+  /** "Pictures": at most two per page. */
+  pictures?: PictureNote[];
+}
+
+/** Everything written in a book, kept apart from the book so typing doesn't redraw the shelves. */
+export interface BookNotes {
+  bookId: string;
+  pages: NotePage[];
+  updatedAt: number;
+}

@@ -64,6 +64,18 @@ export const FlipBook = forwardRef<FlipBookHandle, Props>(function FlipBook(
     if (!el) return;
     const pages = Array.from(el.children).filter((c): c is HTMLElement => c.classList.contains("tome-page"));
 
+    // Pressing in a text field, button or link must not start a page turn: stop the event
+    // on the page itself, before it reaches page-flip's listener on the book.
+    const guard = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.("textarea, input, select, button, a, label, [contenteditable], [data-no-flip]")) {
+        e.stopPropagation();
+      }
+    };
+    for (const p of pages) {
+      p.addEventListener("mousedown", guard);
+      p.addEventListener("touchstart", guard, { passive: true });
+    }
+
     const pf = new PageFlip(el, {
       width,
       height,
@@ -109,7 +121,11 @@ export const FlipBook = forwardRef<FlipBookHandle, Props>(function FlipBook(
       const ui = pf.getUI();
       ui.clear();
       ui.destroy();
-      for (const p of pages) p.removeAttribute("style");
+      for (const p of pages) {
+        p.removeAttribute("style");
+        p.removeEventListener("mousedown", guard);
+        p.removeEventListener("touchstart", guard);
+      }
     };
     // Settings are fixed per instance; the parent remounts with a new key to change size.
     // eslint-disable-next-line react-hooks/exhaustive-deps

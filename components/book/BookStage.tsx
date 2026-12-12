@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { animate } from "motion";
 import { useReducedMotion } from "motion/react";
-import type { Book } from "@/lib/types";
+import type { Book, BookNotes, NotePage } from "@/lib/types";
+import { emptyPage, rememberNotes, storeNotes } from "@/lib/notes";
+import { getStorage } from "@/lib/storage";
+import { shrinkPhoto } from "@/lib/images";
+import { NotesProvider, type NotesApi } from "./Writing";
 import { clamp } from "@/lib/dims";
 import { DEFAULT_ASPECT, FLIGHT_TIMES, flightKeyframes, stageLayout, type Rect } from "@/lib/book-geometry";
 import { BookBox } from "./BookBox";
@@ -25,6 +29,7 @@ const READ_FLIP_MS = 850;
 
 interface Props {
   book: Book;
+  initialNotes: BookNotes;
   origin: Rect;
   /** The shelf can start to return as the book flies back. */
   onClosing: () => void;
@@ -34,14 +39,24 @@ interface Props {
 function useViewport() {
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
-    const on = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    const on = () =>
+      setVp((prev) => {
+        // A phone keyboard opening shrinks the height only; rebuilding the book then would
+        // take the reader out of the sentence they are writing.
+        const typing = document.activeElement?.closest?.("textarea, input");
+        if (typing && prev.w === window.innerWidth) return prev;
+        return { w: window.innerWidth, h: window.innerHeight };
+      });
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
   return vp;
 }
 
-export default function BookStage({ book, origin, onClosing, onClosed }: Props) {
+/** Writing is kept a moment after the last keystroke, and at once when the book closes. */
+const SAVE_DELAY_MS = 600;
+
+export default function BookStage({ book, initialNotes, origin, onClosing, onClosed }: Props) {
   const reduced = useReducedMotion() ?? false;
   const vp = useViewport();
   const { W, H, portrait, cy } = stageLayout(vp.w, vp.h, book.coverAspect ?? DEFAULT_ASPECT);
@@ -66,6 +81,84 @@ export default function BookStage({ book, origin, onClosing, onClosed }: Props) 
   const abortedAt = useRef<number | null>(null);
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+
+  // ---- notes and autosave ----
+  const [notes, setNotes] = useState(initialNotes);
+  const unsaved = useRef<BookNotes | null>(null);
+  const saveTimer = useRef<number | undefined>(undefined);
+  const flush = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    const n = unsaved.current;
+    unsaved.current = null;
+    if (n) storeNotes(n).catch((e) => console.error("Tome: could not save your writing", e));
+  }, []);
+  const changeNotes = useCallback(
+    (fn: (n: BookNotes) => BookNotes) => {
+      setNotes((prev) => {
+        const next = { ...fn(prev), updatedAt: Date.now() };
+        unsaved.current = next;
+        rememberNotes(next);
+        return next;
+      });
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = window.setTimeout(flush, SAVE_DELAY_MS);
+    },
+    [flush],
+  );
+  useEffect(() => {
+    // Keep writing safe if the tab is closed or hidden mid-sentence.
+    const onHide = () => flush();
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onHide);
+      flush();
+    };
+  }, [flush]);
+
+  /** A page to bring into view (and focus) once the book has been rebuilt around it. */
+  const pendingPage = useRef<string | null>(null);
+
+  const api: NotesApi = useMemo(
+    () => ({
+      notes,
+      update: (pageId, change) =>
+        changeNotes((n) => ({ ...n, pages: n.pages.map((p) => (p.id === pageId ? change(p) : p)) })),
+      addPageAfter: (pageId) => {
+        const from = notes.pages.find((p) => p.id === pageId);
+        if (!from) return;
+        const page = emptyPage(from.section);
+        pendingPage.current = page.id;
+        changeNotes((n) => {
+          const at = n.pages.findIndex((p) => p.id === pageId);
+          return at < 0 ? n : { ...n, pages: [...n.pages.slice(0, at + 1), page, ...n.pages.slice(at + 1)] };
+        });
+      },
+      removePage: (pageId) => changeNotes((n) => ({ ...n, pages: n.pages.filter((p) => p.id !== pageId) })),
+      addPicture: async (pageId, file) => {
+        const { blob } = await shrinkPhoto(file);
+        const imageId = await (await getStorage()).putImage(blob);
+        changeNotes((n) => ({
+          ...n,
+          pages: n.pages.map((p): NotePage =>
+            p.id === pageId ? { ...p, pictures: [...(p.pictures ?? []), { id: crypto.randomUUID(), imageId }] } : p,
+          ),
+        }));
+      },
+      removePicture: (pageId, pictureId) => {
+        const gone = notes.pages.find((p) => p.id === pageId)?.pictures?.find((x) => x.id === pictureId)?.imageId;
+        changeNotes((n) => ({
+          ...n,
+          pages: n.pages.map((p) => (p.id === pageId ? { ...p, pictures: (p.pictures ?? []).filter((x) => x.id !== pictureId) } : p)),
+        }));
+        // The image itself goes once the change is safely stored.
+        if (gone) later(() => getStorage().then((s) => s.deleteImage(gone)), SAVE_DELAY_MS + 400);
+      },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [notes, changeNotes],
+  );
 
   // Lock page scroll and take focus while the book is out.
   useEffect(() => {
@@ -197,7 +290,30 @@ export default function BookStage({ book, origin, onClosing, onClosed }: Props) 
     return () => window.removeEventListener("keydown", onKey);
   }, [requestClose]);
 
-  const pages = useMemo(() => buildPages(book, W, H, portrait), [book, W, H, portrait]);
+  const pages = useMemo(() => buildPages(book, notes, W, H, portrait), [book, notes, W, H, portrait]);
+  // page-flip's page list is fixed, so the book is rebuilt when pages are added or removed.
+  const leafKey = notes.pages.map((p) => p.id).join(".");
+
+  // After a page is added, turn to it if it isn't already in view, then put the cursor there.
+  useEffect(() => {
+    const id = pendingPage.current;
+    if (!id) return;
+    pendingPage.current = null;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const leaf = document.querySelector<HTMLElement>(`[data-leaf="${CSS.escape(id)}"]`);
+        if (!leaf) return;
+        const index = pages.findIndex((p) => p.key === id);
+        const inView = leaf.offsetParent !== null && getComputedStyle(leaf).display !== "none";
+        if (!inView && index >= 0) flipRef.current?.flipTo(index);
+        const focus = () => leaf.querySelector<HTMLElement>("textarea, input, button")?.focus({ preventScroll: true });
+        if (inView) focus();
+        else later(focus, (reduced ? 0 : READ_FLIP_MS) + 80);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leafKey]);
   const flying = phase === "flying-in" || phase === "flying-out";
   const settled = phase === "open";
   const hostW = portrait ? W : W * 2;
@@ -221,18 +337,20 @@ export default function BookStage({ book, origin, onClosing, onClosed }: Props) 
         className={styles.flipWrap}
         style={{ left: (vp.w - hostW) / 2, top: cy - H / 2, opacity: flying ? 0 : 1, pointerEvents: flying ? "none" : undefined }}
       >
+        <NotesProvider api={api}>
         <FlipBook
-          key={`${W}x${H}x${portrait}`}
+          key={`${W}x${H}x${portrait}x${leafKey}`}
           ref={flipRef}
           width={W}
           height={H}
           portrait={portrait}
-          startPage={pageRef.current}
+          startPage={Math.min(pageRef.current, pages.length - 1)}
           flippingTime={reduced ? 1 : FLIP_MS}
           onFlip={onFlip}
         >
           {pages}
         </FlipBook>
+        </NotesProvider>
       </div>
 
       <nav

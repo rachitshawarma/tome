@@ -1,4 +1,4 @@
-import type { Book } from "../types";
+import type { Book, BookNotes } from "../types";
 
 /**
  * Everything the app knows about persistence. The browser implementation uses
@@ -16,6 +16,10 @@ export interface TomeStorage {
   putImage(blob: Blob, id?: string): Promise<string>;
   getImage(id: string): Promise<Blob | undefined>;
   deleteImage(id: string): Promise<void>;
+  getNotes(bookId: string): Promise<BookNotes | undefined>;
+  saveNotes(notes: BookNotes): Promise<void>;
+  /** Every book's notes, for backups. */
+  listNotes(): Promise<BookNotes[]>;
   /** Every stored image, for backups. */
   listImages(): Promise<{ id: string; blob: Blob }[]>;
 }

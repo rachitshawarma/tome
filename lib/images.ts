@@ -177,3 +177,15 @@ export async function warpToBlob(src: SourcePixels, q: Point[], maxLong: number)
   const c = warpQuad(src, q, maxLong);
   return { blob: await toBlob(c), aspect: c.width / c.height };
 }
+
+/** A photo resized so its long side is at most `maxLong`, as a JPEG, for keeping in a book. */
+export async function shrinkPhoto(blob: Blob, maxLong = 1600): Promise<{ blob: Blob; aspect: number }> {
+  const bmp = await loadBitmap(blob, maxLong);
+  try {
+    const c = canvas(bmp.width, bmp.height);
+    c.getContext("2d")!.drawImage(bmp, 0, 0);
+    return { blob: await toBlob(c, 0.86), aspect: bmp.width / bmp.height };
+  } finally {
+    bmp.close();
+  }
+}
