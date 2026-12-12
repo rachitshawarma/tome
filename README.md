@@ -1,0 +1,56 @@
+# Tome
+
+A quiet private library for the books you have read and what they did to you.
+
+Everything runs for free: your books live in your own browser (IndexedDB), fonts are
+self-hosted, and the only outside services are free, keyless ones (Open Library and the
+iTunes Search API), plus Google Books if you choose to add a free key.
+
+## Setup
+
+Requires Node 20 or newer.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+For a production build: `npm run build && npm start`.
+
+### Optional: Google Books
+
+Book search uses Open Library and needs no key. To also search Google Books:
+
+1. Go to https://console.cloud.google.com/, create a project.
+2. APIs & Services → Library → enable **Books API**.
+3. APIs & Services → Credentials → **Create credentials → API key**.
+4. Copy `.env.local.example` to `.env.local` and set `GOOGLE_BOOKS_API_KEY`.
+
+The free quota is far more than one person needs. The key is only read on the server.
+
+## Your data
+
+Books and photos are stored in this browser only. Use **Export** (coming in phase 3) to save a
+backup file you can import elsewhere. Clearing site data in the browser deletes your library.
+
+## Testing aids
+
+- Visit `/?stress=100` on an empty library to fill the shelves with about 120 sample books.
+- "Remove the sample books" at the foot of the page clears them.
+
+## Structure
+
+- `lib/storage/` — the storage interface (`index.ts`) and its IndexedDB implementation (`dexie.ts`).
+  A cloud database can implement the same interface.
+- `lib/spine/style.ts` — picks a default spine font, case and colours from a book's subjects and year.
+- `lib/dims.ts` — spine sizes and the shelf packing that adds shelves as they fill.
+- `components/` — the library page, shelves, spines and dialogs.
+
+## Build phases
+
+1. ✅ Shelves and generated spines, using sample books
+2. 3D pop-out and page turning
+3. Add a book: search, covers, photo uploads, backup export
+4. Pages, prompts and autosave
+5. Spine style control and spine backgrounds from covers
+6. Similar books and playlist

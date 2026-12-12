@@ -1,0 +1,78 @@
+.spine {
+  flex: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6%;
+  padding: 10px 0 9px;
+  border: 0;
+  border-radius: 2px 2px 1px 1px;
+  color: var(--spine-fg);
+  font-family: var(--spine-font);
+  /* A soft roundness: light catches the left edge, shade on the right. */
+  background:
+    linear-gradient(90deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0) 22%,
+      rgba(0, 0, 0, 0) 68%,
+      rgba(0, 0, 0, 0.2) 100%),
+    var(--spine-bg);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.spine:hover,
+.spine:focus-visible {
+  transform: translateY(-10px);
+}
+
+.spine:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.rule {
+  flex: none;
+  width: 62%;
+  height: 0;
+  border-top: 1px solid currentColor;
+  opacity: 0.45;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-height: 0;
+  writing-mode: vertical-rl;
+  text-align: center;
+  line-height: 1.04;
+  overflow: clip;
+  overflow-clip-margin: 3px;
+  letter-spacing: 0.02em;
+}
+
+.author {
+  flex: none;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  max-height: 24%;
+  max-width: 100%;
+  overflow: clip;
+  overflow-clip-margin: 3px;
+  opacity: 0.85;
+  letter-spacing: 0.04em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spine {
+    transition: filter 300ms ease;
+  }
+  .spine:hover,
+  .spine:focus-visible {
+    transform: none;
+    filter: brightness(1.12);
+  }
+}
