@@ -14,9 +14,7 @@
   --wood-dark: #4a3222;
   --wall-top: #241912;
   --wall-bottom: #33251b;
-  --side: clamp(10px, 1.5vw, 18px);
   --board: clamp(11px, 1.3vw, 16px);
-  --inset: clamp(6px, 1vw, 12px);
   --headroom: clamp(18px, 2.4vw, 28px);
 
   /* Grain running along a board, and up a side panel. */
@@ -35,6 +33,7 @@
 
 .label {
   margin: 0 0 22px;
+  text-align: center;
   font-family: var(--font-body);
   font-size: 16px;
   font-weight: 400;
@@ -43,14 +42,20 @@
   color: var(--muted);
 }
 
+/* The column the cases stand in; each case is centred and only as wide as its books. */
 .cases {
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: clamp(36px, 5vw, 56px);
 }
 
 .case {
   position: relative;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0 var(--side);
   border-radius: 3px 3px 2px 2px;
   background: var(--grain-v), linear-gradient(90deg, var(--wood-dark), var(--wood) 30%, var(--wood-light) 55%, var(--wood) 80%, var(--wood-dark));
@@ -75,7 +80,6 @@
 /* The back of the case, in shadow. */
 .interior {
   position: relative;
-  contain: inline-size;
   padding: 0 var(--inset);
   background: var(--grain-v), linear-gradient(180deg, var(--wall-top), var(--wall-bottom));
   background-size: 90px 700px, auto;
