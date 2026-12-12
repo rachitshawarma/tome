@@ -1,0 +1,6 @@
+# Never upload keys or local builds to Vercel.
+.env*
+!.env.local.example
+.next
+node_modules
+Tome.zip

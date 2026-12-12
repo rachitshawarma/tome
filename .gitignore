@@ -5,3 +5,6 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 Tome.zip
+
+# Vercel project link
+.vercel
